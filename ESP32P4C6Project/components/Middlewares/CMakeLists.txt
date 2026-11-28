@@ -287,6 +287,7 @@ set(src_dirs    wifi_manager/wifi_manager.c
 				LVGL/GUI_APP/demos/benchmark/assets/lv_font_bechmark_montserrat_28_compr_az.c.c
 
 				LVGL/GUI_APP/user_home_page/user_home_page.c
+				LVGL/GUI_APP/user_one_page/user_one_page.c
 				LVGL/GUI_APP/shell_page/shell_page.c
 				LVGL/GUI_APP/video_page/video_page.c
 				LVGL/GUI_APP/usb_disk_page/usb_disk_page.c
@@ -302,6 +303,7 @@ set(src_dirs    wifi_manager/wifi_manager.c
 				LVGL/GUI_APP/Framework/Manage/page_manager.c
 				LVGL/GUI_APP/Framework/Manage/page_init.c
 				LVGL/GUI_APP/Framework/View/view_bind.c
+				LVGL/GUI_APP/Framework/View/view_animation.c
 				LVGL/GUI_APP/Framework/Service/app_event.c
 				LVGL/GUI_APP/Framework/Service/recorder_event_service.c
 				LVGL/GUI_APP/Framework/Service/wifi_event_service.c
@@ -350,6 +352,7 @@ set(include_dirs wifi_manager
 				 LVGL/GUI_APP/Framework/Service
 				 LVGL/GUI_APP/shell_page
 				 LVGL/GUI_APP/user_home_page
+				 LVGL/GUI_APP/user_one_page
 				 LVGL/GUI_APP/video_page
 				 LVGL/GUI_APP/usb_disk_page
 				 LVGL/GUI_APP/recorder_page

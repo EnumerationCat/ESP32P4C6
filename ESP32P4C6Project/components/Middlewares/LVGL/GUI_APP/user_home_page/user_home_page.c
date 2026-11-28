@@ -12,12 +12,11 @@
 #include "usb_disk_page.h"
 #include "recorder_page.h"
 #include "wifi_page.h"
-#include "popup_notice.h"
-#include "popup_confirm.h"
-#include "popup_toast.h"
+#include "user_one_page.h"
 #include "page_manager.h"
 #include "view.h"
 #include "view_bind.h"
+#include "view_animation.h"
 #include "container_of.h"
 #include "lvgl.h"
 
@@ -74,15 +73,36 @@ static inline user_home_page_ui_t *home_ui(view_t *self)
     return container_of(self, user_home_page_ui_t, base);
 }
 
-/* 双按钮弹窗的按钮回调(在弹窗关闭前调用) */
-static void popup_cancel_cb(void *user_data)
+/* 让从任意子控件(含按钮)上开始的手势冒泡到屏幕, 由屏幕统一处理左右滑 */
+static void enable_gesture_bubble(lv_obj_t *obj)
 {
-    (void)user_data;
+    uint32_t i;
+    uint32_t cnt = lv_obj_get_child_cnt(obj);
+
+    lv_obj_add_flag(obj, LV_OBJ_FLAG_GESTURE_BUBBLE);
+
+    for (i = 0; i < cnt; i++)
+    {
+        enable_gesture_bubble(lv_obj_get_child(obj, i));
+    }
 }
 
-static void popup_ok_cb(void *user_data)
+/* 屏幕手势: 左滑进入弹窗测试页 */
+static void home_gesture_cb(lv_event_t *e)
 {
-    (void)user_data;
+    lv_indev_t *indev = lv_indev_get_act();
+
+    (void)e;
+
+    if (indev == NULL)
+    {
+        return;
+    }
+
+    if (lv_indev_get_gesture_dir(indev) == LV_DIR_LEFT)
+    {
+        view_animation_gopage(USER_ONE_PAGE_ID, true);  /* 左滑: 弹窗页从右侧滑入 */
+    }
 }
 
 /* 创建主界面控件(幂等) */
@@ -97,6 +117,9 @@ static void home_init(view_t *self)
 
     ui->screen = lv_obj_create(NULL);
 
+    /* 手势在屏幕上统一处理(左滑去弹窗测试页, 子控件的滑动会冒泡上来) */
+    lv_obj_add_event_cb(ui->screen, home_gesture_cb, LV_EVENT_GESTURE, NULL);
+
     /* 根容器(全屏, 方便管理控件) */
     lv_obj_t *object = lv_obj_create(ui->screen);
     lv_obj_set_size(object, LV_HOR_RES, LV_VER_RES);
@@ -105,6 +128,8 @@ static void home_init(view_t *self)
     /* 主题的card样式默认有16px内边距, 会把子控件整体右/下偏移, 这里清零,
      * 保证 set_pos 的坐标就是相对屏幕左上角 */
     lv_obj_set_style_pad_all(object, 0, LV_PART_MAIN);
+    /* 不参与滚动, 避免滑动被容器吃掉(手势优先) */
+    lv_obj_clear_flag(object, LV_OBJ_FLAG_SCROLLABLE);
 
     /* ==================== 相机启动按钮 ==================== */
     lv_obj_t *camera_btn = lv_btn_create(object);
@@ -172,47 +197,8 @@ static void home_init(view_t *self)
 
     view_bind_click(wifi_btn, "wifi", 0);
 
-    /* ==================== 三种弹窗测试按钮(第一行, 放在页面最上面) ==================== */
-    lv_obj_t *msg_btn = lv_btn_create(object);
-    lv_obj_set_size(msg_btn, 60, 60);
-    lv_obj_set_pos(msg_btn, 35, 50);
-
-    lv_obj_t *msg_label = lv_label_create(msg_btn);
-    lv_label_set_text(msg_label, "MSG");
-    lv_obj_center(msg_label);
-
-    view_bind_click(msg_btn, "notice", 0);
-
-    lv_obj_t *dialog_btn = lv_btn_create(object);
-    lv_obj_set_size(dialog_btn, 60, 60);
-    lv_obj_set_pos(dialog_btn, 130, 50);
-
-    lv_obj_t *dialog_label = lv_label_create(dialog_btn);
-    lv_label_set_text(dialog_label, "DIALOG");
-    lv_obj_center(dialog_label);
-
-    view_bind_click(dialog_btn, "dialog", 0);
-
-    lv_obj_t *toast_btn = lv_btn_create(object);
-    lv_obj_set_size(toast_btn, 60, 60);
-    lv_obj_set_pos(toast_btn, 225, 50);
-
-    lv_obj_t *toast_label = lv_label_create(toast_btn);
-    lv_label_set_text(toast_label, "TOAST");
-    lv_obj_center(toast_label);
-
-    view_bind_click(toast_btn, "toast", 0);
-
-    /* ==================== 系统级弹窗测试按钮(第二行居中) ==================== */
-    lv_obj_t *msg2_btn = lv_btn_create(object);
-    lv_obj_set_size(msg2_btn, 60, 60);
-    lv_obj_set_pos(msg2_btn, 130, 130);
-
-    lv_obj_t *msg2_label = lv_label_create(msg2_btn);
-    lv_label_set_text(msg2_label, "MSG2");
-    lv_obj_center(msg2_label);
-
-    view_bind_click(msg2_btn, "notice2", 0);
+    /* 让任意子控件上开始的滑动都能冒泡到屏幕的手势回调(左滑去弹窗测试页) */
+    enable_gesture_bubble(object);
 }
 
 /* 销毁主界面控件 */
@@ -299,23 +285,6 @@ static void home_on_click(view_t *self, const char *click_id, intptr_t user_data
     else if (strcmp(click_id, "wifi") == 0)
     {
         manager_gopage(WIFI_PAGE_ID);
-    }
-    else if (strcmp(click_id, "notice") == 0)
-    {
-        popup_notice_show("System0 notice!", 2000);     /* 顶部提示, 2秒后自动收回 */
-    }
-    else if (strcmp(click_id, "dialog") == 0)
-    {
-        popup_confirm_show("Are you sure you want to continue?",
-                           "Cancel", "OK", popup_cancel_cb, popup_ok_cb, NULL);
-    }
-    else if (strcmp(click_id, "toast") == 0)
-    {
-        popup_toast_show("System1 toast", 2000);        /* 中心toast, 2秒后自动收回 */
-    }
-    else if (strcmp(click_id, "notice2") == 0)
-    {
-        popup_notice_show("System0 notice", 2000);      /* 验证应用级弹窗盖不住系统级弹窗 */
     }
 }
 
