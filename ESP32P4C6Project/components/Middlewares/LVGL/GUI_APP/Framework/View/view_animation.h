@@ -30,6 +30,12 @@ extern "C" {
  */
 void view_animation_gopage(uint16_t page_id, bool move_left);
 
+/**
+ * @brief       是否有切页转场进行中(横向滑动)
+ * @retval      true=转场中
+ */
+bool view_animation_is_sliding(void);
+
 #ifdef __cplusplus
 } /* extern "C" */
 #endif

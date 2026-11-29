@@ -30,7 +30,7 @@
 /**********************
  *      DEFINES
  **********************/
-#define EB_MAX_PAGES     8      /* 最多登记几个页面屏幕 */
+#define EB_MAX_PAGES     12     /* 最多登记几个页面屏幕(含负一屏共9个 + 余量) */
 #define EB_EDGE_W        16     /* 边缘热区宽度(px) */
 #define EB_ENGAGE_PX     8      /* 横向越过该像素并朝内侧才开始接合 */
 #define EB_ARC_MAX       36     /* 叶片最大内突深度(px), 也是可拉深度上限 */
@@ -56,7 +56,7 @@ typedef struct
     int32_t     depth;          /* 当前内突深度(px, 绘制用) */
     int32_t     hh;             /* 叶片半高(px), 挂载时按屏高计算 */
     int         side;           /* -1 左边缘, +1 右边缘 */
-    const char *back_id;
+    const char *back_id;        /* 提交时派发的点击ID(切页场景) */
 } eb_page_t;
 
 typedef struct

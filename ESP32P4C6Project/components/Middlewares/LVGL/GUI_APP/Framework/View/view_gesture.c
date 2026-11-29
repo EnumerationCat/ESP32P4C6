@@ -6,11 +6,14 @@
 #include "view_gesture.h"
 #include "view_bind.h"
 #include "view_carousel.h"
+#include "view_neg_drawer.h"
 #include "view_edge_back.h"
-#include "view_neg_panel.h"
 #include "page_manager.h"
 #include "lvgl.h"
 
+/**********************
+ *   GLOBAL FUNCTIONS
+ **********************/
 void view_gesture_apply(view_t *view, bool fresh)
 {
     lv_obj_t *scr;
@@ -19,9 +22,6 @@ void view_gesture_apply(view_t *view, bool fresh)
     {
         return;
     }
-
-    /* 任何切页都收起可能残留的负一屏遮罩 */
-    view_neg_panel_reset();
 
     if (!fresh)
     {
@@ -42,8 +42,6 @@ void view_gesture_apply(view_t *view, bool fresh)
     {
         view_edge_back_attach(scr, view->back_click_id);
     }
-
-    view_neg_panel_init();
 }
 
 void view_gesture_dispatch(view_drag_phase_t phase, int32_t dx, int32_t dy, bool allow_pull)
@@ -58,9 +56,6 @@ void view_gesture_dispatch(view_drag_phase_t phase, int32_t dx, int32_t dy, bool
     /* 横向换页: 只有配置了邻页的页面(carousel_setup)才会接合, 其它页内部忽略 */
     view_carousel_on_drag(cur, phase, dx, dy);
 
-    /* 负一屏下拉: 仅当命中区域允许(列表未到顶)时才交给负一屏, 避免抢滚动 */
-    if (allow_pull)
-    {
-        view_neg_panel_on_drag(cur, phase, dx, dy);
-    }
+    /* 竖向: 下拉打开负一屏 / 负一屏上滑关闭(页面屏幕跟手拖拽) */
+    view_neg_drawer_on_drag(phase, dx, dy, allow_pull);
 }

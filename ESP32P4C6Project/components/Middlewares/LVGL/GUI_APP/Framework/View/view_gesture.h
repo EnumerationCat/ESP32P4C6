@@ -23,7 +23,7 @@ extern "C" {
 
 /**
  * @brief       把全局手势装配到当前活动屏幕(切页时由 page_manager 调用)
- * @note        只能在LVGL任务中调用; 任何切页都会顺带收起残留的负一屏遮罩
+ * @note        只能在LVGL任务中调用
  * @param       view : 当前页面(其 back_click_id 决定是否装配边缘返回)
  * @param       fresh: true=页面屏幕是新建的(绑输入/建热区); false=从挂起恢复(沿用)
  * @retval      无

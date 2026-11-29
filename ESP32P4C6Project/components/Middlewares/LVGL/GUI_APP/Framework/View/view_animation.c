@@ -151,3 +151,8 @@ void view_animation_gopage(uint16_t page_id, bool move_left)
     s_sliding = true;
     lv_anim_start(&a);
 }
+
+bool view_animation_is_sliding(void)
+{
+    return s_sliding;
+}
