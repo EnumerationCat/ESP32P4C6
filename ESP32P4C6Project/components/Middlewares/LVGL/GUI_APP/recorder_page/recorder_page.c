@@ -15,6 +15,7 @@
 #include "page_manager.h"
 #include "view.h"
 #include "view_bind.h"
+#include "view_edge_back.h"
 #include "container_of.h"
 #include "lvgl.h"
 #include "recorder.h"
@@ -226,8 +227,6 @@ static void recorder_page_create(view_t *self)
 {
     recorder_page_ui_t *ui = recorder_ui(self);
     lv_obj_t *title;
-    lv_obj_t *back_btn;
-    lv_obj_t *back_label;
     lv_obj_t *hint;
     lv_obj_t *label;
     lv_obj_t *list_btn;
@@ -246,17 +245,6 @@ static void recorder_page_create(view_t *self)
     lv_label_set_text(title, "RECORDER");
     lv_obj_set_style_text_color(title, lv_color_white(), LV_PART_MAIN);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 10);
-
-    /* 返回按钮 */
-    back_btn = lv_btn_create(ui->screen);
-    lv_obj_set_size(back_btn, 64, 36);
-    lv_obj_align(back_btn, LV_ALIGN_TOP_LEFT, 8, 8);
-
-    back_label = lv_label_create(back_btn);
-    lv_label_set_text(back_label, "Back");
-    lv_obj_center(back_label);
-
-    view_bind_click(back_btn, "back", 0);
 
     /* 录音回放列表按钮(右上角) */
     list_btn = lv_btn_create(ui->screen);
@@ -316,6 +304,9 @@ static void recorder_page_create(view_t *self)
     lv_label_set_text(hint, "SD: /User/RECORDER");
     lv_obj_set_style_text_color(hint, lv_color_make(0x80, 0x80, 0x80), LV_PART_MAIN);
     lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -16);
+
+    /* 左右边缘滑动返回 */
+    view_edge_back_attach(ui->screen, "back");
 }
 
 /* 销毁录音页控件 */

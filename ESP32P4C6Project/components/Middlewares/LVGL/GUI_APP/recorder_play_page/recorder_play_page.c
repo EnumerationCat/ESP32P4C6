@@ -12,6 +12,7 @@
 #include "page_manager.h"
 #include "view.h"
 #include "view_bind.h"
+#include "view_edge_back.h"
 #include "container_of.h"
 #include "lvgl.h"
 #include "lcd.h"
@@ -200,8 +201,6 @@ static void play_page_create(view_t *self)
 {
     recorder_play_page_ui_t *ui = play_ui(self);
     lv_obj_t *title;
-    lv_obj_t *back_btn;
-    lv_obj_t *back_label;
     lv_obj_t *stop_label;
 
     if (ui->screen != NULL)
@@ -217,17 +216,6 @@ static void play_page_create(view_t *self)
     lv_label_set_text(title, "RECORDINGS");
     lv_obj_set_style_text_color(title, lv_color_white(), LV_PART_MAIN);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 10);
-
-    /* 返回按钮 */
-    back_btn = lv_btn_create(ui->screen);
-    lv_obj_set_size(back_btn, 64, 36);
-    lv_obj_align(back_btn, LV_ALIGN_TOP_LEFT, 8, 8);
-
-    back_label = lv_label_create(back_btn);
-    lv_label_set_text(back_label, "Back");
-    lv_obj_center(back_label);
-
-    view_bind_click(back_btn, "back", 0);
 
     /* 状态 */
     ui->status_label = lv_label_create(ui->screen);
@@ -253,6 +241,9 @@ static void play_page_create(view_t *self)
     stop_label = lv_label_create(ui->stop_btn);
     lv_label_set_text(stop_label, "STOP");
     lv_obj_center(stop_label);
+
+    /* 左右边缘滑动返回 */
+    view_edge_back_attach(ui->screen, "back");
 }
 
 /* 销毁回放页控件 */

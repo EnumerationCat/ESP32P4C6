@@ -1,6 +1,6 @@
 /**
  * @file camera_page.c
- * @brief 相机页: 显示 camera_stream_service 提供的摄像头帧, 叠加返回按钮
+ * @brief 相机页: 显示 camera_stream_service 提供的摄像头帧, 左右边缘滑动返回
  *
  * 与其它页面相同的 C 式继承: base 必须是第一个成员。
  *
@@ -15,6 +15,7 @@
 #include "page_manager.h"
 #include "view.h"
 #include "view_bind.h"
+#include "view_edge_back.h"
 #include "container_of.h"
 #include "camera_stream_service.h"
 #include "lvgl.h"
@@ -203,16 +204,8 @@ static void camera_page_create(view_t *self)
     lv_obj_align(ui->img, LV_ALIGN_CENTER, 0, 0);
     lv_obj_clear_flag(ui->img, LV_OBJ_FLAG_SCROLLABLE);
 
-    /* 返回按钮叠在画面上层 */
-    lv_obj_t *back_btn = lv_btn_create(ui->screen);
-    lv_obj_set_size(back_btn, 64, 36);
-    lv_obj_align(back_btn, LV_ALIGN_TOP_LEFT, 8, 8);
-
-    lv_obj_t *back_label = lv_label_create(back_btn);
-    lv_label_set_text(back_label, "Back");
-    lv_obj_center(back_label);
-
-    view_bind_click(back_btn, "back", 0);
+    /* 左右边缘滑动返回 */
+    view_edge_back_attach(ui->screen, "back");
 }
 
 /* 销毁相机页控件 */

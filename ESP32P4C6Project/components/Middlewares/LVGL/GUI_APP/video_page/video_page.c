@@ -15,6 +15,7 @@
 #include "page_manager.h"
 #include "view.h"
 #include "view_bind.h"
+#include "view_edge_back.h"
 #include "container_of.h"
 #include "lvgl.h"
 #include "lcd.h"
@@ -100,17 +101,6 @@ static void video_page_create(view_t *self)
     lv_obj_set_style_text_color(title, lv_color_white(), LV_PART_MAIN);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 10);
 
-    /* 返回按钮 */
-    lv_obj_t *back_btn = lv_btn_create(ui->screen);
-    lv_obj_set_size(back_btn, 64, 36);
-    lv_obj_align(back_btn, LV_ALIGN_TOP_LEFT, 8, 8);
-
-    lv_obj_t *back_label = lv_label_create(back_btn);
-    lv_label_set_text(back_label, "Back");
-    lv_obj_center(back_label);
-
-    view_bind_click(back_btn, "back", 0);
-
     /* 文件列表 */
     ui->list = lv_list_create(ui->screen);
     lv_obj_set_size(ui->list, lcddev.width - 16, lcddev.height - 80);
@@ -119,23 +109,28 @@ static void video_page_create(view_t *self)
     if (sdmmc_mount_state != SDMMC_MOUNT_STATE_MOUNTED)
     {
         lv_list_add_text(ui->list, "SD card not mounted");
-        return;
     }
-
-    file_list_scan(&s_files, VIDEOPLAY_DIR, "avi");
-    count = file_list_count(&s_files);
-
-    if (count == 0)
+    else
     {
-        lv_list_add_text(ui->list, "No .avi in /VIDEO");
-        return;
+        file_list_scan(&s_files, VIDEOPLAY_DIR, "avi");
+        count = file_list_count(&s_files);
+
+        if (count == 0)
+        {
+            lv_list_add_text(ui->list, "No .avi in /VIDEO");
+        }
+        else
+        {
+            for (int i = 0; i < count; i++)
+            {
+                lv_obj_t *btn = lv_list_add_btn(ui->list, NULL, file_list_name(&s_files, i));
+                view_bind_click(btn, "file", i);
+            }
+        }
     }
 
-    for (int i = 0; i < count; i++)
-    {
-        lv_obj_t *btn = lv_list_add_btn(ui->list, NULL, file_list_name(&s_files, i));
-        view_bind_click(btn, "file", i);
-    }
+    /* 左右边缘滑动返回 */
+    view_edge_back_attach(ui->screen, "back");
 }
 
 /* 销毁视频页控件 */

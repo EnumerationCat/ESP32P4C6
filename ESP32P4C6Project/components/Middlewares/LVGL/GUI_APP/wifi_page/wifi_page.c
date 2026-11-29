@@ -13,6 +13,7 @@
 #include "page_manager.h"
 #include "view.h"
 #include "view_bind.h"
+#include "view_edge_back.h"
 #include "container_of.h"
 #include "lvgl.h"
 #include "wifi_manager.h"
@@ -288,7 +289,6 @@ static void wifi_page_create(view_t *self)
 {
     wifi_page_ui_t *ui = wifi_ui(self);
     lv_obj_t *title;
-    lv_obj_t *back_btn;
     lv_obj_t *label;
     lv_obj_t *scan_btn;
     lv_obj_t *connect_btn;
@@ -311,16 +311,6 @@ static void wifi_page_create(view_t *self)
     lv_label_set_text(title, "WiFi");
     lv_obj_set_style_text_color(title, lv_color_white(), LV_PART_MAIN);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 10);
-
-    /* 返回 */
-    back_btn = lv_btn_create(ui->screen);
-    lv_obj_set_size(back_btn, 64, 36);
-    lv_obj_align(back_btn, LV_ALIGN_TOP_LEFT, 8, 8);
-    view_bind_click(back_btn, "back", 0);
-
-    label = lv_label_create(back_btn);
-    lv_label_set_text(label, "Back");
-    lv_obj_center(label);
 
     /* 重新扫描 */
     scan_btn = lv_btn_create(ui->screen);
@@ -377,6 +367,9 @@ static void wifi_page_create(view_t *self)
 
     /* 键盘的输入目标 */
     lv_keyboard_set_textarea(ui->kb, ui->pw_ta);
+
+    /* 左右边缘滑动返回 */
+    view_edge_back_attach(ui->screen, "back");
 }
 
 /* 销毁连接页控件 */

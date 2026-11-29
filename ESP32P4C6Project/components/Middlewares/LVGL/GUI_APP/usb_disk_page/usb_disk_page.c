@@ -11,6 +11,7 @@
 #include "page_manager.h"
 #include "view.h"
 #include "view_bind.h"
+#include "view_edge_back.h"
 #include "container_of.h"
 #include "lvgl.h"
 #include "sdmmc.h"
@@ -173,17 +174,6 @@ static void usb_disk_page_create(view_t *self)
     lv_obj_set_style_text_color(title, lv_color_white(), LV_PART_MAIN);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 10);
 
-    /* 返回按钮 */
-    lv_obj_t *back_btn = lv_btn_create(ui->screen);
-    lv_obj_set_size(back_btn, 64, 36);
-    lv_obj_align(back_btn, LV_ALIGN_TOP_LEFT, 8, 8);
-
-    lv_obj_t *back_label = lv_label_create(back_btn);
-    lv_label_set_text(back_label, "Back");
-    lv_obj_center(back_label);
-
-    view_bind_click(back_btn, "back", 0);
-
     /* 状态提示 */
     ui->status = lv_label_create(ui->screen);
     lv_obj_set_width(ui->status, lv_pct(90));
@@ -203,6 +193,9 @@ static void usb_disk_page_create(view_t *self)
     view_bind_click(ui->toggle_btn, "toggle", 0);
 
     usb_disk_refresh(ui);
+
+    /* 左右边缘滑动返回 */
+    view_edge_back_attach(ui->screen, "back");
 }
 
 /* 销毁页面控件 */

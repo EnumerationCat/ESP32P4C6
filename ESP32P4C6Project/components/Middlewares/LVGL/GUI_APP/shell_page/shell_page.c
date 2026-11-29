@@ -19,6 +19,7 @@
 #include "shell_input_uart.h"
 #include "view.h"
 #include "view_bind.h"
+#include "view_edge_back.h"
 #include "page_manager.h"
 #include "user_home_page.h"
 #include "container_of.h"
@@ -206,7 +207,7 @@ static void shell_init(view_t *self)
     lv_obj_set_style_bg_color(ui->screen, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(ui->screen, LV_OPA_COVER, 0);
 
-    /* 顶栏: 标题 + HOME按钮 */
+    /* 顶栏: 标题 */
     lv_obj_t *bar = lv_obj_create(ui->screen);
     lv_obj_set_size(bar, LV_HOR_RES, SHELL_BAR_H);
     lv_obj_set_pos(bar, 0, 0);
@@ -220,15 +221,6 @@ static void shell_init(view_t *self)
     lv_label_set_text(title, "SHELL  UART0 115200");
     lv_obj_set_style_text_color(title, lv_color_white(), 0);
     lv_obj_align(title, LV_ALIGN_LEFT_MID, 8, 0);
-
-    lv_obj_t *home = lv_btn_create(bar);
-    lv_obj_set_size(home, 64, SHELL_BAR_H - 8);
-    lv_obj_align(home, LV_ALIGN_RIGHT_MID, -4, 0);
-    view_bind_click(home, "home", 0);
-
-    lv_obj_t *home_label = lv_label_create(home);
-    lv_label_set_text(home_label, "HOME");
-    lv_obj_center(home_label);
 
     /* 终端显示区 */
     ui->term_cont = lv_obj_create(ui->screen);
@@ -256,6 +248,9 @@ static void shell_init(view_t *self)
     lv_obj_set_style_bg_opa(ui->cursor_obj, LV_OPA_COVER, 0);
     lv_obj_clear_flag(ui->cursor_obj, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_clear_flag(ui->cursor_obj, LV_OBJ_FLAG_SCROLLABLE);
+
+    /* 左右边缘滑动返回 */
+    view_edge_back_attach(ui->screen, "home");
 
     ESP_LOGI(TAG, "LCD console created");
 }
