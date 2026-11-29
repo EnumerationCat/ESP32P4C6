@@ -10,6 +10,7 @@
 #include "recorder_page.h"
 #include "recorder_play_page.h"
 #include "camera_page.h"
+#include "setting_page.h"
 #include "wifi_page.h"
 
 #include "recorder_event_service.h"
@@ -28,6 +29,7 @@ static void (*const k_page_inits[])(void) =
     recorder_page_init,
     recorder_play_page_init,
     camera_page_init,
+    setting_page_init,
     wifi_page_init,
 };
 

@@ -295,6 +295,8 @@ set(src_dirs    wifi_manager/wifi_manager.c
 				LVGL/GUI_APP/Page/recorder_play_page/recorder_play_page.c
 				LVGL/GUI_APP/Page/wifi_page/wifi_page.c
 				LVGL/GUI_APP/Page/camera_page/camera_page.c
+				LVGL/GUI_APP/Page/setting_page/setting_page.c
+				LVGL/GUI_APP/Comp/card.c
 				LVGL/GUI_APP/Framework/POPUP/popup_notice.c
 				LVGL/GUI_APP/Framework/POPUP/popup_confirm.c
 				LVGL/GUI_APP/Framework/POPUP/popup_toast.c
@@ -361,6 +363,8 @@ set(include_dirs wifi_manager
 				 LVGL/GUI_APP/Page/recorder_play_page
 				 LVGL/GUI_APP/Page/wifi_page
 				 LVGL/GUI_APP/Page/camera_page
+				 LVGL/GUI_APP/Page/setting_page
+				 LVGL/GUI_APP/Comp
 
 
 )

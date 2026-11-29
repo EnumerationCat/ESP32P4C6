@@ -12,6 +12,7 @@
 #include "usb_disk_page.h"
 #include "recorder_page.h"
 #include "wifi_page.h"
+#include "setting_page.h"
 #include "user_one_page.h"
 #include "page_manager.h"
 #include "view.h"
@@ -165,6 +166,17 @@ static void home_init(view_t *self)
 
     view_bind_click(wifi_btn, "wifi", 0);
 
+    /* ==================== 设置页按钮(测试Card组件) ==================== */
+    lv_obj_t *setting_btn = lv_btn_create(object);
+    lv_obj_set_size(setting_btn, 90, 44);
+    lv_obj_align(setting_btn, LV_ALIGN_BOTTOM_MID, 0, -12);
+
+    lv_obj_t *setting_label = lv_label_create(setting_btn);
+    lv_label_set_text(setting_label, "SET");
+    lv_obj_center(setting_label);
+
+    view_bind_click(setting_btn, "set", 0);
+
     /* 挂上拖拽换页: 左滑拖到弹窗测试页(子控件的滑动会冒泡到屏幕) */
     view_carousel_setup(ui->screen, USER_HOME_PAGE_ID, USER_ONE_PAGE_ID, 0);
     view_bind_drag(ui->screen, "page", 0);
@@ -259,6 +271,10 @@ static void home_on_click(view_t *self, const char *click_id, intptr_t user_data
     else if (strcmp(click_id, "wifi") == 0)
     {
         manager_gopage(WIFI_PAGE_ID);
+    }
+    else if (strcmp(click_id, "set") == 0)
+    {
+        manager_gopage(SETTING_PAGE_ID);
     }
 }
 
