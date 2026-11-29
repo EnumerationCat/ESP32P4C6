@@ -10,6 +10,7 @@
 DRAM_ATTR void *lcd_buffer[2];              /* 指向屏幕双缓存 */
 DRAM_ATTR uint8_t buffer_sw = 0;            /* 当前使用的缓冲区索引 */
 DRAM_ATTR uint8_t refresh_done_flag = 0;    /* 缓存切换索引 */
+DRAM_ATTR volatile uint32_t lcd_frame_seq = 0; /* 帧完成计数(每个VSYNC帧边界+1), 用于双缓冲换帧同步 */
 DRAM_ATTR _lcd_dev lcddev;                  /* 管理LCD重要参数 */
 uint32_t g_back_color  = 0xFFFF;            /* 背景色 */
 
@@ -23,7 +24,19 @@ uint32_t g_back_color  = 0xFFFF;            /* 背景色 */
 IRAM_ATTR static bool lcd_panel_refresh_done_callback(esp_lcd_panel_handle_t panel_io, esp_lcd_dpi_panel_event_data_t *edata, void *user_ctx)
 {
     refresh_done_flag = 1;
+    lcd_frame_seq++;                            /* 帧边界计数, 供LVGL双缓冲换帧同步 */
     return false;
+}
+
+/**
+ * @brief       获取当前帧完成计数
+ * @note        每次VSYNC帧边界(DMA整帧送完、可安全复用另一块帧缓冲)时+1,
+ *              供显示驱动在换帧后等待一个帧边界, 避免写入正在扫描的帧缓冲
+ * @retval      帧边界序列号
+ */
+uint32_t lcd_get_frame_seq(void)
+{
+    return lcd_frame_seq;
 }
 
 /**

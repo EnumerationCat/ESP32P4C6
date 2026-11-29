@@ -20,6 +20,8 @@
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_mipi_dsi.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 /**********************
  *  STATIC PROTOTYPES
@@ -70,8 +72,7 @@ static void disp_flush(lv_disp_drv_t *disp_drv, const lv_area_t *area, lv_color_
     /*
      * full_refresh 下 area 即整屏, color_p 就是面板帧缓冲之一。
      * esp_lcd_panel_draw_bitmap() 检测到绘制缓冲位于帧缓冲范围内时, 不做拷贝,
-     * 只回写 cache 并把扫描缓冲切换过去(cur_fb_index), 因此返回后即可释放。
-     * 结束坐标是开区间(独占)。
+     * 只回写 cache 并把扫描缓冲切换过去(cur_fb_index)。结束坐标是开区间(独占)。
      */
     esp_lcd_panel_draw_bitmap(lcddev.lcd_panel_handle,
                               area->x1,
@@ -79,6 +80,22 @@ static void disp_flush(lv_disp_drv_t *disp_drv, const lv_area_t *area, lv_color_
                               area->x2 + 1,
                               area->y2 + 1,
                               color_p);
+
+    /*
+     * 关键: 驱动的扫描缓冲(cur_fb_index)要到下一个帧边界才真正切换。
+     * 这里等一个帧边界, 确保扫描已经切到刚渲染完的这块, LVGL 下一帧再往
+     * 另一块渲染时那块才不会被正在扫描 -> 消除整屏换帧撕裂(残影)。
+     */
+    uint32_t seq = lcd_get_frame_seq();
+    TickType_t start = xTaskGetTickCount();
+    while (lcd_get_frame_seq() == seq)
+    {
+        if ((xTaskGetTickCount() - start) > pdMS_TO_TICKS(50))
+        {
+            break;      /* 面板未刷新时超时保护, 避免卡死 */
+        }
+        vTaskDelay(1);
+    }
 
     lv_disp_flush_ready(disp_drv);
 }
