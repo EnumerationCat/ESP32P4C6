@@ -43,7 +43,6 @@ typedef struct
     view_t base;                    /* Framework基类(必须放第一位) */
 
     lv_obj_t *screen;               /* 设置页屏幕 */
-    lv_obj_t *status;               /* 底部状态栏: 显示最近一次开关变化 */
     lv_obj_t *cards[SETTING_ITEM_CNT];
 } setting_page_ui_t;
 
@@ -65,8 +64,8 @@ static const setting_item_t s_items[SETTING_ITEM_CNT] =
 {
     { "WiFi",      true,  CARD_CTRL_SWITCH   },
     { "Bluetooth", false, CARD_CTRL_SWITCH   },
-    { "自动亮度",  true,  CARD_CTRL_CHECKBOX },
-    { "夜间模式",  false, CARD_CTRL_CHECKBOX },
+    { "check0",    true,  CARD_CTRL_CHECKBOX },
+    { "check2",    false, CARD_CTRL_CHECKBOX },
     { "声音",      true,  CARD_CTRL_SWITCH   },
 };
 
@@ -95,20 +94,6 @@ static inline setting_page_ui_t *setting_ui(view_t *self)
     return container_of(self, setting_page_ui_t, base);
 }
 
-/* 某张卡片的开关变化: 在底部状态栏显示 */
-static void setting_card_changed(lv_obj_t *card, bool on, intptr_t user_data)
-{
-    uint32_t idx = (uint32_t)user_data;
-
-    (void)card;
-
-    if (s_ui.status != NULL && idx < SETTING_ITEM_CNT)
-    {
-        lv_label_set_text_fmt(s_ui.status, "%s: %s",
-                              s_items[idx].name, on ? "ON" : "OFF");
-    }
-}
-
 /**********************
  *   界面创建/销毁
  **********************/
@@ -127,12 +112,13 @@ static void setting_page_create(view_t *self)
     }
 
     ui->screen = lv_obj_create(NULL);
-    lv_obj_set_style_bg_color(ui->screen, lv_color_black(), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(ui->screen, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(ui->screen, LV_OPA_COVER, LV_PART_MAIN);
 
     /* 标题 */
     title = lv_label_create(ui->screen);
     lv_label_set_text(title, "SETTINGS");
-    lv_obj_set_style_text_color(title, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_style_text_color(title, lv_color_black(), LV_PART_MAIN);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 12);
 
     /* 卡片列: 竖向flex, 卡片之间留间距 */
@@ -147,19 +133,11 @@ static void setting_page_create(view_t *self)
     lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
     lv_obj_clear_flag(col, LV_OBJ_FLAG_SCROLLABLE);
 
-    /* 每张卡片: 左侧描述 + 右侧开关, 注册变化回调 */
+    /* 每张卡片: 左侧描述 + 右侧开关/复选框 */
     for (i = 0; i < SETTING_ITEM_CNT; i++)
     {
-        lv_obj_t *card = card_create(col, s_items[i].name, s_items[i].on, s_items[i].ctrl);
-        card_set_changed_cb(card, setting_card_changed, (intptr_t)i);
-        ui->cards[i] = card;
+        ui->cards[i] = card_create(col, s_items[i].name, s_items[i].on, s_items[i].ctrl);
     }
-
-    /* 底部状态栏 */
-    ui->status = lv_label_create(ui->screen);
-    lv_obj_set_style_text_color(ui->status, lv_color_hex(0x33FF33), LV_PART_MAIN);
-    lv_obj_align(ui->status, LV_ALIGN_BOTTOM_MID, 0, -14);
-    lv_label_set_text(ui->status, "tap a switch to test");
 
     /* 左右边缘滑动返回 */
     view_edge_back_attach(ui->screen, "back");
@@ -177,7 +155,6 @@ static void setting_page_destroy(view_t *self)
 
     lv_obj_del(ui->screen);
     ui->screen = NULL;
-    ui->status = NULL;
     memset(ui->cards, 0, sizeof(ui->cards));
 }
 

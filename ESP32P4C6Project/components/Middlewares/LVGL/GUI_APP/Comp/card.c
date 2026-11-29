@@ -19,7 +19,8 @@
  *********************/
 #define CARD_HEIGHT         56      /* 卡片高度(px) */
 #define CARD_RADIUS         10      /* 圆角半径(px) */
-#define CARD_BG_COLOR       0x2A2A2A
+#define CARD_BG_COLOR       0xFFFFFF    /* 卡片白色背景 */
+#define CARD_LINE_COLOR     0xE0E0E0    /* 底部分隔线颜色(浅灰) */
 #define CARD_PAD_H          14      /* 左右内边距(px) */
 
 #define CARD_CHILD_LABEL    0       /* 子对象索引: 描述文本 */
@@ -96,7 +97,10 @@ lv_obj_t *card_create(lv_obj_t *parent, const char *text, bool initial_on, card_
     lv_obj_set_width(card, lv_pct(100));
     lv_obj_set_height(card, CARD_HEIGHT);
     lv_obj_set_style_radius(card, CARD_RADIUS, LV_PART_MAIN);
-    lv_obj_set_style_border_width(card, 0, LV_PART_MAIN);
+    /* 底部分隔线: 仅下边框1px浅灰 */
+    lv_obj_set_style_border_width(card, 1, LV_PART_MAIN);
+    lv_obj_set_style_border_side(card, LV_BORDER_SIDE_BOTTOM, LV_PART_MAIN);
+    lv_obj_set_style_border_color(card, lv_color_hex(CARD_LINE_COLOR), LV_PART_MAIN);
     lv_obj_set_style_bg_color(card, lv_color_hex(CARD_BG_COLOR), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(card, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_pad_left(card, CARD_PAD_H, LV_PART_MAIN);
@@ -113,11 +117,19 @@ lv_obj_t *card_create(lv_obj_t *parent, const char *text, bool initial_on, card_
     label = lv_label_create(card);
     lv_label_set_text(label, text != NULL ? text : "");
     lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
-    lv_obj_set_style_text_color(label, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_style_text_color(label, lv_color_black(), LV_PART_MAIN);
     lv_obj_set_flex_grow(label, 1);
 
     /* 右: 控件(按枚举选开关或复选框) */
-    ctl = (ctrl == CARD_CTRL_CHECKBOX) ? lv_checkbox_create(card) : lv_switch_create(card);
+    if (ctrl == CARD_CTRL_CHECKBOX)
+    {
+        ctl = lv_checkbox_create(card);
+        lv_checkbox_set_text(ctl, "");      /* 清掉默认"Check box", 否则变宽并挤掉左侧文本 */
+    }
+    else
+    {
+        ctl = lv_switch_create(card);
+    }
     if (initial_on)
     {
         lv_obj_add_state(ctl, LV_STATE_CHECKED);

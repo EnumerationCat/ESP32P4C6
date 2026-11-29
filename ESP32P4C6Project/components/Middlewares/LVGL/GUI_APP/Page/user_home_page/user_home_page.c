@@ -18,6 +18,7 @@
 #include "view.h"
 #include "view_bind.h"
 #include "view_carousel.h"
+#include "view_neg_panel.h"
 #include "container_of.h"
 #include "lvgl.h"
 
@@ -177,8 +178,9 @@ static void home_init(view_t *self)
 
     view_bind_click(setting_btn, "set", 0);
 
-    /* 挂上拖拽换页: 左滑拖到弹窗测试页(子控件的滑动会冒泡到屏幕) */
+    /* 挂上拖拽换页: 左滑到弹窗测试页(横向), 下拉滑出负一屏遮罩(竖向) */
     view_carousel_setup(ui->screen, USER_HOME_PAGE_ID, USER_ONE_PAGE_ID, 0);
+    view_neg_panel_init();
     view_bind_drag(ui->screen, "page", 0);
 }
 
@@ -193,6 +195,7 @@ static void home_deinit(view_t *self)
     }
 
     view_carousel_clear(USER_HOME_PAGE_ID);
+    view_neg_panel_reset();
     lv_obj_del(ui->screen);
     ui->screen = NULL;
 }
@@ -291,7 +294,9 @@ static void home_on_drag(view_t *self, const char *drag_id, view_drag_phase_t ph
 
     if (strcmp(drag_id, "page") == 0)
     {
+        /* 横向交给 carousel, 竖向下拉交给负一屏遮罩, 二者按主方向各自接合 */
         view_carousel_on_drag(self, phase, dx, dy);
+        view_neg_panel_on_drag(self, phase, dx, dy);
     }
 }
 
