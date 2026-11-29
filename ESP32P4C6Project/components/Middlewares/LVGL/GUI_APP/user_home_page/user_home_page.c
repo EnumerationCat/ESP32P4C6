@@ -16,7 +16,7 @@
 #include "page_manager.h"
 #include "view.h"
 #include "view_bind.h"
-#include "view_animation.h"
+#include "view_carousel.h"
 #include "container_of.h"
 #include "lvgl.h"
 
@@ -42,6 +42,8 @@ static void home_on_start(view_t *self);
 static void home_on_resume(view_t *self);
 static void home_on_stop(view_t *self);
 static void home_on_click(view_t *self, const char *click_id, intptr_t user_data);
+static void home_on_drag(view_t *self, const char *drag_id, view_drag_phase_t phase,
+                         int32_t dx, int32_t dy, intptr_t user_data);
 
 /**********************
  *   STATIC VARIABLES
@@ -58,6 +60,7 @@ static user_home_page_ui_t s_ui =
         .on_resume = home_on_resume,
         .on_stop   = home_on_stop,
         .on_click  = home_on_click,
+        .on_drag   = home_on_drag,
     },
 };
 
@@ -73,38 +76,6 @@ static inline user_home_page_ui_t *home_ui(view_t *self)
     return container_of(self, user_home_page_ui_t, base);
 }
 
-/* 让从任意子控件(含按钮)上开始的手势冒泡到屏幕, 由屏幕统一处理左右滑 */
-static void enable_gesture_bubble(lv_obj_t *obj)
-{
-    uint32_t i;
-    uint32_t cnt = lv_obj_get_child_cnt(obj);
-
-    lv_obj_add_flag(obj, LV_OBJ_FLAG_GESTURE_BUBBLE);
-
-    for (i = 0; i < cnt; i++)
-    {
-        enable_gesture_bubble(lv_obj_get_child(obj, i));
-    }
-}
-
-/* 屏幕手势: 左滑进入弹窗测试页 */
-static void home_gesture_cb(lv_event_t *e)
-{
-    lv_indev_t *indev = lv_indev_get_act();
-
-    (void)e;
-
-    if (indev == NULL)
-    {
-        return;
-    }
-
-    if (lv_indev_get_gesture_dir(indev) == LV_DIR_LEFT)
-    {
-        view_animation_gopage(USER_ONE_PAGE_ID, true);  /* 左滑: 弹窗页从右侧滑入 */
-    }
-}
-
 /* 创建主界面控件(幂等) */
 static void home_init(view_t *self)
 {
@@ -116,9 +87,6 @@ static void home_init(view_t *self)
     }
 
     ui->screen = lv_obj_create(NULL);
-
-    /* 手势在屏幕上统一处理(左滑去弹窗测试页, 子控件的滑动会冒泡上来) */
-    lv_obj_add_event_cb(ui->screen, home_gesture_cb, LV_EVENT_GESTURE, NULL);
 
     /* 根容器(全屏, 方便管理控件) */
     lv_obj_t *object = lv_obj_create(ui->screen);
@@ -197,8 +165,9 @@ static void home_init(view_t *self)
 
     view_bind_click(wifi_btn, "wifi", 0);
 
-    /* 让任意子控件上开始的滑动都能冒泡到屏幕的手势回调(左滑去弹窗测试页) */
-    enable_gesture_bubble(object);
+    /* 挂上拖拽换页: 左滑拖到弹窗测试页(子控件的滑动会冒泡到屏幕) */
+    view_carousel_setup(ui->screen, USER_HOME_PAGE_ID, USER_ONE_PAGE_ID, 0);
+    view_bind_drag(ui->screen, "page", 0);
 }
 
 /* 销毁主界面控件 */
@@ -211,6 +180,7 @@ static void home_deinit(view_t *self)
         return;
     }
 
+    view_carousel_clear(USER_HOME_PAGE_ID);
     lv_obj_del(ui->screen);
     ui->screen = NULL;
 }
@@ -228,6 +198,8 @@ static void home_on_start(view_t *self)
 
     lv_scr_load(ui->screen);
     lv_obj_invalidate(ui->screen);
+
+    view_carousel_prewarm(USER_ONE_PAGE_ID);    /* 进页即把邻页建好, 首次拖动不卡 */
 }
 
 /* 从挂起恢复: 资源还在, 只需重新载入屏幕 */
@@ -240,6 +212,8 @@ static void home_on_resume(view_t *self)
         lv_scr_load(ui->screen);
         lv_obj_invalidate(ui->screen);
     }
+
+    view_carousel_prewarm(USER_ONE_PAGE_ID);
 }
 
 /* 停止页面 */
@@ -285,6 +259,23 @@ static void home_on_click(view_t *self, const char *click_id, intptr_t user_data
     else if (strcmp(click_id, "wifi") == 0)
     {
         manager_gopage(WIFI_PAGE_ID);
+    }
+}
+
+/* 拖拽分发: "page" 交给换页模块处理, 其它拖拽ID各页自行扩展 */
+static void home_on_drag(view_t *self, const char *drag_id, view_drag_phase_t phase,
+                         int32_t dx, int32_t dy, intptr_t user_data)
+{
+    (void)user_data;
+
+    if (drag_id == NULL)
+    {
+        return;
+    }
+
+    if (strcmp(drag_id, "page") == 0)
+    {
+        view_carousel_on_drag(self, phase, dx, dy);
     }
 }
 

@@ -22,7 +22,7 @@
 
 #define VIEW_ANIMATION_EFFECT           VIEW_ANIMATION_EFFECT_BEZIER
 
-#define VIEW_ANIMATION_TIME_MS          320     /* 转场时长 */
+#define VIEW_ANIMATION_TIME_MS          200     /* 转场时长(配合面板60Hz, 约12帧) */
 
 /* 弹簧参数(归一化时间下单自由度二阶系统) */
 #define SPRING_ZETA                 0.50f   /* 阻尼比: 越小回弹越明显 */

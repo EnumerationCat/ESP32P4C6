@@ -37,6 +37,15 @@ extern "C" {
 
 typedef struct view view_t;
 
+/* 拖拽阶段: 一次拖拽只会产生 BEGIN(越过阈值) -> MOVE... -> END(松手),
+ * 单纯的点按不会产生任何拖拽事件(与 on_click 一样只在"真正发生"时回调) */
+typedef enum
+{
+    VIEW_DRAG_BEGIN = 0,                                  /* 横向/纵向位移越过启动阈值 */
+    VIEW_DRAG_MOVE,                                       /* 拖动过程中(每帧) */
+    VIEW_DRAG_END,                                        /* 松手结束 */
+} view_drag_phase_t;
+
 struct view
 {
     uint16_t id;                                          /* 页面ID(注册表主键, 0为无效) */
@@ -52,6 +61,9 @@ struct view
     void (*on_stop)(view_t *self);                        /* 停止视图 */
     /* 控件点击: click_id为控件标识字符串, user_data为附加参数(列表行号等) */
     void (*on_click)(view_t *self, const char *click_id, intptr_t user_data);
+    /* 拖拽: drag_id为控件标识字符串, phase为阶段, dx/dy为相对按下点的位移(像素) */
+    void (*on_drag)(view_t *self, const char *drag_id, view_drag_phase_t phase,
+                    int32_t dx, int32_t dy, intptr_t user_data);
     /* 异步事件: 由 Service/后端经 app_event 投递的字符串ID, user_data为附带参数(按值) */
     void (*on_event)(view_t *self, const char *event_id, intptr_t user_data);
 };

@@ -276,6 +276,26 @@ bool manager_click(const char *click_id, intptr_t user_data)
     return true;
 }
 
+bool manager_drag(const char *drag_id, view_drag_phase_t phase,
+                  int32_t dx, int32_t dy, intptr_t user_data)
+{
+    view_t *top;
+
+    if (drag_id == NULL)
+    {
+        return false;
+    }
+
+    top = page_current();
+    if (top == NULL || top->on_drag == NULL)
+    {
+        return false;
+    }
+
+    top->on_drag(top, drag_id, phase, dx, dy, user_data);
+    return true;
+}
+
 bool manager_event(const char *event_id, intptr_t user_data)
 {
     view_t *top;

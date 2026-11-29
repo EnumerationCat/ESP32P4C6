@@ -11,7 +11,7 @@
 #include "page_manager.h"
 #include "view.h"
 #include "view_bind.h"
-#include "view_animation.h"
+#include "view_carousel.h"
 #include "container_of.h"
 #include "popup_notice.h"
 #include "popup_confirm.h"
@@ -40,6 +40,8 @@ static void one_page_on_start(view_t *self);
 static void one_page_on_resume(view_t *self);
 static void one_page_on_stop(view_t *self);
 static void one_page_on_click(view_t *self, const char *click_id, intptr_t user_data);
+static void one_page_on_drag(view_t *self, const char *drag_id, view_drag_phase_t phase,
+                             int32_t dx, int32_t dy, intptr_t user_data);
 
 static user_one_page_ui_t s_ui =
 {
@@ -53,6 +55,7 @@ static user_one_page_ui_t s_ui =
         .on_resume = one_page_on_resume,
         .on_stop   = one_page_on_stop,
         .on_click  = one_page_on_click,
+        .on_drag   = one_page_on_drag,
     },
 };
 
@@ -75,38 +78,6 @@ static void popup_cancel_cb(void *user_data)
 static void popup_ok_cb(void *user_data)
 {
     (void)user_data;
-}
-
-/* 让从任意子控件(含按钮)上开始的手势冒泡到屏幕, 由屏幕统一处理左右滑 */
-static void enable_gesture_bubble(lv_obj_t *obj)
-{
-    uint32_t i;
-    uint32_t cnt = lv_obj_get_child_cnt(obj);
-
-    lv_obj_add_flag(obj, LV_OBJ_FLAG_GESTURE_BUBBLE);
-
-    for (i = 0; i < cnt; i++)
-    {
-        enable_gesture_bubble(lv_obj_get_child(obj, i));
-    }
-}
-
-/* 屏幕手势: 右滑回到主界面 */
-static void one_gesture_cb(lv_event_t *e)
-{
-    lv_indev_t *indev = lv_indev_get_act();
-
-    (void)e;
-
-    if (indev == NULL)
-    {
-        return;
-    }
-
-    if (lv_indev_get_gesture_dir(indev) == LV_DIR_RIGHT)
-    {
-        view_animation_gopage(USER_HOME_PAGE_ID, false); /* 右滑: 主界面从左侧滑入 */
-    }
 }
 
 /**********************
@@ -143,6 +114,23 @@ static void one_page_on_click(view_t *self, const char *click_id, intptr_t user_
     }
 }
 
+/* 拖拽分发: "page" 交给换页模块处理 */
+static void one_page_on_drag(view_t *self, const char *drag_id, view_drag_phase_t phase,
+                             int32_t dx, int32_t dy, intptr_t user_data)
+{
+    (void)user_data;
+
+    if (drag_id == NULL)
+    {
+        return;
+    }
+
+    if (strcmp(drag_id, "page") == 0)
+    {
+        view_carousel_on_drag(self, phase, dx, dy);
+    }
+}
+
 /**********************
  *   页面生命周期
  **********************/
@@ -164,9 +152,6 @@ static void one_page_create(view_t *self)
 
     ui->screen = lv_obj_create(NULL);
     lv_obj_set_style_bg_color(ui->screen, lv_color_black(), LV_PART_MAIN);
-
-    /* 手势在屏幕上统一处理(子控件的滑动会冒泡上来) */
-    lv_obj_add_event_cb(ui->screen, one_gesture_cb, LV_EVENT_GESTURE, NULL);
 
     /* 根容器(全屏, 方便统一坐标) */
     object = lv_obj_create(ui->screen);
@@ -232,8 +217,9 @@ static void one_page_create(view_t *self)
     lv_obj_set_style_text_color(hint, lv_color_make(0x80, 0x80, 0x80), LV_PART_MAIN);
     lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -16);
 
-    /* 让任意子控件上开始的滑动都能冒泡到屏幕的手势回调 */
-    enable_gesture_bubble(object);
+    /* 挂上拖拽换页: 右滑拖回主界面 */
+    view_carousel_setup(ui->screen, USER_ONE_PAGE_ID, 0, USER_HOME_PAGE_ID);
+    view_bind_drag(ui->screen, "page", 0);
 }
 
 /* 销毁本页控件 */
@@ -246,6 +232,7 @@ static void one_page_destroy(view_t *self)
         return;
     }
 
+    view_carousel_clear(USER_ONE_PAGE_ID);
     lv_obj_del(ui->screen);
     ui->screen = NULL;
 }
@@ -258,6 +245,8 @@ static void one_page_on_start(view_t *self)
     one_page_create(self);
     lv_scr_load(ui->screen);
     lv_obj_invalidate(ui->screen);
+
+    view_carousel_prewarm(USER_HOME_PAGE_ID);   /* 进页即把邻页建好, 首次拖动不卡 */
 }
 
 /* 从挂起恢复 */
@@ -270,6 +259,8 @@ static void one_page_on_resume(view_t *self)
         lv_scr_load(ui->screen);
         lv_obj_invalidate(ui->screen);
     }
+
+    view_carousel_prewarm(USER_HOME_PAGE_ID);
 }
 
 /* 停止页面 */

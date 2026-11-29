@@ -113,6 +113,19 @@ bool manager_gopage(uint16_t id);
 bool manager_click(const char *click_id, intptr_t user_data);
 
 /**
+ * @brief       向当前页面派发拖拽事件(输入统一入口)
+ * @note        控件拖拽只产出 拖拽ID+阶段+位移, 由本函数转发给 ready栈顶页面 的
+ *              on_drag; 页面未实现 on_drag 时忽略。只能在LVGL任务中调用
+ * @param       drag_id  : 控件标识字符串(以'\0'结尾)
+ * @param       phase    : 拖拽阶段(BEGIN/MOVE/END)
+ * @param       dx/dy    : 相对按下点的位移(像素)
+ * @param       user_data: 附加参数, 无则传0
+ * @retval      true:已派发; false:无当前页面或该页未实现on_drag
+ */
+bool manager_drag(const char *drag_id, view_drag_phase_t phase,
+                  int32_t dx, int32_t dy, intptr_t user_data);
+
+/**
  * @brief       向当前页面派发异步事件(Controller统一入口)
  * @note        事件来自 Service/后端(经 app_event 队列), 由本函数转发给
  *              ready栈顶页面 的 on_event; 页面未实现 on_event 时忽略。

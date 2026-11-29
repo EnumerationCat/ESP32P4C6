@@ -78,7 +78,9 @@
  *====================*/
 
 /*Default display refresh period. LVG will redraw changed areas with this period time*/
-#define LV_DISP_DEF_REFR_PERIOD 10      /*[ms]*/
+/*面板(ST7796U, 24MHz pclk, 800x500时序)刷新约16.7ms=60Hz, 这里对齐到16ms,
+ *避免LVGL以100Hz反复触发整屏重绘(full_refresh下整屏重绘很贵)*/
+#define LV_DISP_DEF_REFR_PERIOD 16      /*[ms]*/
 
 /*Input device read period in milliseconds*/
 #define LV_INDEV_DEF_READ_PERIOD 10     /*[ms]*/
