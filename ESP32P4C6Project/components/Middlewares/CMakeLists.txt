@@ -302,10 +302,10 @@ set(src_dirs    wifi_manager/wifi_manager.c
 				LVGL/GUI_APP/Framework/Manage/list_head.c
 				LVGL/GUI_APP/Framework/Manage/page_manager.c
 				LVGL/GUI_APP/Framework/Manage/page_init.c
-				LVGL/GUI_APP/Comp/view_bind.c
-				LVGL/GUI_APP/Comp/view_animation.c
-				LVGL/GUI_APP/Comp/view_carousel.c
-				LVGL/GUI_APP/Comp/view_edge_back.c
+				LVGL/GUI_APP/Framework/View/view_bind.c
+				LVGL/GUI_APP/Framework/View/view_animation.c
+				LVGL/GUI_APP/Framework/View/view_carousel.c
+				LVGL/GUI_APP/Framework/View/view_edge_back.c
 				LVGL/GUI_APP/Framework/Service/app_event.c
 				LVGL/GUI_APP/Framework/Service/recorder_event_service.c
 				LVGL/GUI_APP/Framework/Service/wifi_event_service.c
@@ -346,7 +346,6 @@ set(include_dirs wifi_manager
 				 LVGL/GUI_APP/demos/benchmark
 
 
-				 LVGL/GUI_APP/Comp
 				 LVGL/GUI_APP/Framework
 				 LVGL/GUI_APP/Framework/Model
 				 LVGL/GUI_APP/Framework/View
