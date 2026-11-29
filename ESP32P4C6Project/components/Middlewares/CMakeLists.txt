@@ -286,15 +286,15 @@ set(src_dirs    wifi_manager/wifi_manager.c
 				LVGL/GUI_APP/demos/benchmark/assets/lv_font_bechmark_montserrat_16_compr_az.c.c
 				LVGL/GUI_APP/demos/benchmark/assets/lv_font_bechmark_montserrat_28_compr_az.c.c
 
-				LVGL/GUI_APP/user_home_page/user_home_page.c
-				LVGL/GUI_APP/user_one_page/user_one_page.c
-				LVGL/GUI_APP/shell_page/shell_page.c
-				LVGL/GUI_APP/video_page/video_page.c
-				LVGL/GUI_APP/usb_disk_page/usb_disk_page.c
-				LVGL/GUI_APP/recorder_page/recorder_page.c
-				LVGL/GUI_APP/recorder_play_page/recorder_play_page.c
-				LVGL/GUI_APP/wifi_page/wifi_page.c
-				LVGL/GUI_APP/camera_page/camera_page.c
+				LVGL/GUI_APP/Page/user_home_page/user_home_page.c
+				LVGL/GUI_APP/Page/user_one_page/user_one_page.c
+				LVGL/GUI_APP/Page/shell_page/shell_page.c
+				LVGL/GUI_APP/Page/video_page/video_page.c
+				LVGL/GUI_APP/Page/usb_disk_page/usb_disk_page.c
+				LVGL/GUI_APP/Page/recorder_page/recorder_page.c
+				LVGL/GUI_APP/Page/recorder_play_page/recorder_play_page.c
+				LVGL/GUI_APP/Page/wifi_page/wifi_page.c
+				LVGL/GUI_APP/Page/camera_page/camera_page.c
 				LVGL/GUI_APP/Framework/POPUP/popup_notice.c
 				LVGL/GUI_APP/Framework/POPUP/popup_confirm.c
 				LVGL/GUI_APP/Framework/POPUP/popup_toast.c
@@ -302,10 +302,10 @@ set(src_dirs    wifi_manager/wifi_manager.c
 				LVGL/GUI_APP/Framework/Manage/list_head.c
 				LVGL/GUI_APP/Framework/Manage/page_manager.c
 				LVGL/GUI_APP/Framework/Manage/page_init.c
-				LVGL/GUI_APP/Framework/View/view_bind.c
-				LVGL/GUI_APP/Framework/View/view_animation.c
-				LVGL/GUI_APP/Framework/View/view_carousel.c
-				LVGL/GUI_APP/Framework/View/view_edge_back.c
+				LVGL/GUI_APP/Comp/view_bind.c
+				LVGL/GUI_APP/Comp/view_animation.c
+				LVGL/GUI_APP/Comp/view_carousel.c
+				LVGL/GUI_APP/Comp/view_edge_back.c
 				LVGL/GUI_APP/Framework/Service/app_event.c
 				LVGL/GUI_APP/Framework/Service/recorder_event_service.c
 				LVGL/GUI_APP/Framework/Service/wifi_event_service.c
@@ -346,21 +346,22 @@ set(include_dirs wifi_manager
 				 LVGL/GUI_APP/demos/benchmark
 
 
+				 LVGL/GUI_APP/Comp
 				 LVGL/GUI_APP/Framework
 				 LVGL/GUI_APP/Framework/Model
 				 LVGL/GUI_APP/Framework/View
 				 LVGL/GUI_APP/Framework/Manage
 				 LVGL/GUI_APP/Framework/POPUP
 				 LVGL/GUI_APP/Framework/Service
-				 LVGL/GUI_APP/shell_page
-				 LVGL/GUI_APP/user_home_page
-				 LVGL/GUI_APP/user_one_page
-				 LVGL/GUI_APP/video_page
-				 LVGL/GUI_APP/usb_disk_page
-				 LVGL/GUI_APP/recorder_page
-				 LVGL/GUI_APP/recorder_play_page
-				 LVGL/GUI_APP/wifi_page
-				 LVGL/GUI_APP/camera_page
+				 LVGL/GUI_APP/Page/shell_page
+				 LVGL/GUI_APP/Page/user_home_page
+				 LVGL/GUI_APP/Page/user_one_page
+				 LVGL/GUI_APP/Page/video_page
+				 LVGL/GUI_APP/Page/usb_disk_page
+				 LVGL/GUI_APP/Page/recorder_page
+				 LVGL/GUI_APP/Page/recorder_play_page
+				 LVGL/GUI_APP/Page/wifi_page
+				 LVGL/GUI_APP/Page/camera_page
 
 
 )
