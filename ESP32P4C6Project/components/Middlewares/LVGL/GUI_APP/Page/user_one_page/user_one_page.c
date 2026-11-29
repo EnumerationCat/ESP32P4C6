@@ -40,8 +40,6 @@ static void one_page_on_start(view_t *self);
 static void one_page_on_resume(view_t *self);
 static void one_page_on_stop(view_t *self);
 static void one_page_on_click(view_t *self, const char *click_id, intptr_t user_data);
-static void one_page_on_drag(view_t *self, const char *drag_id, view_drag_phase_t phase,
-                             int32_t dx, int32_t dy, intptr_t user_data);
 
 static user_one_page_ui_t s_ui =
 {
@@ -55,7 +53,6 @@ static user_one_page_ui_t s_ui =
         .on_resume = one_page_on_resume,
         .on_stop   = one_page_on_stop,
         .on_click  = one_page_on_click,
-        .on_drag   = one_page_on_drag,
     },
 };
 
@@ -111,23 +108,6 @@ static void one_page_on_click(view_t *self, const char *click_id, intptr_t user_
     else if (strcmp(click_id, "notice2") == 0)
     {
         popup_notice_show("System0 notice", 2000);      /* 验证应用级弹窗盖不住系统级弹窗 */
-    }
-}
-
-/* 拖拽分发: "page" 交给换页模块处理 */
-static void one_page_on_drag(view_t *self, const char *drag_id, view_drag_phase_t phase,
-                             int32_t dx, int32_t dy, intptr_t user_data)
-{
-    (void)user_data;
-
-    if (drag_id == NULL)
-    {
-        return;
-    }
-
-    if (strcmp(drag_id, "page") == 0)
-    {
-        view_carousel_on_drag(self, phase, dx, dy);
     }
 }
 
@@ -217,9 +197,8 @@ static void one_page_create(view_t *self)
     lv_obj_set_style_text_color(hint, lv_color_make(0x80, 0x80, 0x80), LV_PART_MAIN);
     lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -16);
 
-    /* 挂上拖拽换页: 右滑拖回主界面 */
+    /* 横向换页配置: 右滑拖回主界面。拖拽绑定由框架统一装配。 */
     view_carousel_setup(ui->screen, USER_ONE_PAGE_ID, 0, USER_HOME_PAGE_ID);
-    view_bind_drag(ui->screen, "page", 0);
 }
 
 /* 销毁本页控件 */

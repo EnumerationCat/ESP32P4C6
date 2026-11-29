@@ -9,6 +9,7 @@
 #include "page_manager.h"
 #include "popup_manager.h"
 #include "app_event.h"
+#include "view_gesture.h"
 #include "container_of.h"
 
 /* 全局唯一的页面管理器实例(静态零初始化) */
@@ -80,6 +81,9 @@ static void enter_page(page_manager_t *pm, view_t *view, bool resume)
     }
 
     list_add_tail(&pm->ready, &view->link);
+
+    /* 屏幕已由 on_start/on_resume 载入: 统一装配全局手势(新屏才需要重装) */
+    view_gesture_apply(view, !resume);
 }
 
 /* 恢复挂起栈顶页(paused -> ready) */
@@ -104,6 +108,9 @@ static void resume_top_page(page_manager_t *pm)
     }
 
     list_add_tail(&pm->ready, &top->link);
+
+    /* 恢复的页面屏幕沿用, 只需同步一次手势装配(内含负一屏收起) */
+    view_gesture_apply(top, false);
 }
 
 void page_manager_init(void)

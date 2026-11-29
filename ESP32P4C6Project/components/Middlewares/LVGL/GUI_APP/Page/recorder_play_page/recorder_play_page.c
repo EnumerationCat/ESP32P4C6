@@ -64,6 +64,7 @@ static recorder_play_page_ui_t s_ui =
     {
         .id        = RECORDER_PLAY_PAGE_ID,
         .name      = "recorder_play",
+        .back_click_id = "back",
         .init      = play_page_create,
         .deinit    = play_page_destroy,
         .on_start  = play_page_on_start,
@@ -242,8 +243,6 @@ static void play_page_create(view_t *self)
     lv_label_set_text(stop_label, "STOP");
     lv_obj_center(stop_label);
 
-    /* 左右边缘滑动返回 */
-    view_edge_back_attach(ui->screen, "back");
 }
 
 /* 销毁回放页控件 */

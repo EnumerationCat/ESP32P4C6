@@ -49,6 +49,7 @@ static usb_disk_page_ui_t s_ui =
     {
         .id        = USB_DISK_PAGE_ID,
         .name      = "usb_disk",
+        .back_click_id = "back",
         .init      = usb_disk_page_create,
         .deinit    = usb_disk_page_destroy,
         .on_start  = usb_disk_page_on_start,
@@ -194,8 +195,6 @@ static void usb_disk_page_create(view_t *self)
 
     usb_disk_refresh(ui);
 
-    /* 左右边缘滑动返回 */
-    view_edge_back_attach(ui->screen, "back");
 }
 
 /* 销毁页面控件 */

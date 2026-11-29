@@ -59,6 +59,7 @@ static camera_page_ui_t s_ui =
     {
         .id        = CAMERA_PAGE_ID,
         .name      = "camera",
+        .back_click_id = "back",
         .init      = camera_page_create,
         .deinit    = camera_page_destroy,
         .on_start  = camera_page_on_start,
@@ -204,8 +205,6 @@ static void camera_page_create(view_t *self)
     lv_obj_align(ui->img, LV_ALIGN_CENTER, 0, 0);
     lv_obj_clear_flag(ui->img, LV_OBJ_FLAG_SCROLLABLE);
 
-    /* 左右边缘滑动返回 */
-    view_edge_back_attach(ui->screen, "back");
 }
 
 /* 销毁相机页控件 */

@@ -77,6 +77,7 @@ static shell_ui_t s_ui =
     {
         .id        = SHELL_PAGE_ID,
         .name      = "shell",
+        .back_click_id = "home",
         .init      = shell_init,
         .deinit    = shell_deinit,
         .on_start  = shell_on_start,
@@ -248,9 +249,6 @@ static void shell_init(view_t *self)
     lv_obj_set_style_bg_opa(ui->cursor_obj, LV_OPA_COVER, 0);
     lv_obj_clear_flag(ui->cursor_obj, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_clear_flag(ui->cursor_obj, LV_OBJ_FLAG_SCROLLABLE);
-
-    /* 左右边缘滑动返回 */
-    view_edge_back_attach(ui->screen, "home");
 
     ESP_LOGI(TAG, "LCD console created");
 }

@@ -52,6 +52,11 @@ struct view
     const char *name;                                     /* 页面名字(日志/调试用), 建议用字符串常量 */
     list_head_t link;                                     /* 侵入式状态节点(由page_manager维护) */
 
+    /* ---- 声明式能力(由框架统一装配, 页面不必自己调手势模块) ---- */
+    /* 边缘返回手势触发后派发的点击ID(交给本页 on_click 执行, 便于页面做必要清理);
+     * NULL=该页不启用边缘返回(如 home/one 这类根页面) */
+    const char *back_click_id;
+
     void (*init)(view_t *self);                           /* 创建资源/控件 */
     void (*deinit)(view_t *self);                         /* 释放资源/控件 */
     void (*on_start)(view_t *self);                       /* 进入视图(获得焦点) */

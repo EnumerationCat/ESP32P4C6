@@ -6,7 +6,10 @@
 #include "view_bind.h"
 #include "page_manager.h"
 #include "view_carousel.h"
+#include "view_gesture.h"
 #include "lvgl.h"
+
+#include <string.h>
 
 #define DRAG_START_PX   12      /* 单轴位移超过该像素才算一次拖拽 */
 
@@ -15,6 +18,7 @@ typedef struct
 {
     bool    begun;      /* 已越过启动阈值并派发过 BEGIN */
     bool    moved;      /* 自上次 PRESSED 以来发生过拖拽(用于吞点击) */
+    bool    allow_pull; /* 本次手势是否允许负一屏下拉(命中的滚动容器未到顶才允许) */
     int32_t sx;         /* 按下点 */
     int32_t sy;
     int32_t dx;         /* 最近一次位移(PRESS_LOST 兜底用) */
@@ -55,17 +59,52 @@ static inline intptr_t drag_user_of(lv_event_t *e)
     return (intptr_t)lv_obj_get_user_data(lv_event_get_current_target(e));
 }
 
+/* 下拉是否允许负一屏接管: 从命中控件向上找可滚动容器, 只要有一个尚未到顶
+ * (上方仍有内容被滚出)就说明用户想滚动列表, 不应抢成负一屏下拉 */
+static bool drag_allows_pull(lv_event_t *e, const char *drag_id)
+{
+    lv_obj_t *obj;
+
+    if (drag_id == NULL || strcmp(drag_id, "page") != 0)
+    {
+        return false;
+    }
+
+    obj = lv_event_get_target(e);
+    while (obj != NULL)
+    {
+        if (lv_obj_has_flag(obj, LV_OBJ_FLAG_SCROLLABLE) &&
+            lv_obj_get_scroll_top(obj) > 0)
+        {
+            return false;
+        }
+        obj = lv_obj_get_parent(obj);
+    }
+
+    return true;
+}
+
+/* "page" 拖拽同时分发给全局手势(横向换页 / 负一屏下拉) */
+static void drag_dispatch(const char *drag_id, view_drag_phase_t phase,
+                          int32_t dx, int32_t dy)
+{
+    if (drag_id != NULL && strcmp(drag_id, "page") == 0)
+    {
+        view_gesture_dispatch(phase, dx, dy, s_drag.allow_pull);
+    }
+}
+
 static void view_drag_pressed_cb(lv_event_t *e)
 {
     lv_indev_t *indev = lv_indev_get_act();
     lv_point_t p;
+    const char *drag_id = drag_id_of(e);
 
-    (void)e;
-
-    s_drag.begun = false;
-    s_drag.moved = false;
-    s_drag.dx    = 0;
-    s_drag.dy    = 0;
+    s_drag.begun      = false;
+    s_drag.moved      = false;
+    s_drag.allow_pull = drag_allows_pull(e, drag_id);
+    s_drag.dx         = 0;
+    s_drag.dy         = 0;
 
     if (indev != NULL)
     {
@@ -105,11 +144,13 @@ static void view_drag_pressing_cb(lv_event_t *e)
         s_drag.dx    = dx;
         s_drag.dy    = dy;
         manager_drag(drag_id, VIEW_DRAG_BEGIN, dx, dy, user_data);
+        drag_dispatch(drag_id, VIEW_DRAG_BEGIN, dx, dy);
     }
 
     s_drag.dx = dx;
     s_drag.dy = dy;
     manager_drag(drag_id, VIEW_DRAG_MOVE, dx, dy, user_data);
+    drag_dispatch(drag_id, VIEW_DRAG_MOVE, dx, dy);
 }
 
 static void view_drag_released_cb(lv_event_t *e)
@@ -139,6 +180,7 @@ static void view_drag_released_cb(lv_event_t *e)
     s_drag.begun = false;
 
     manager_drag(drag_id, VIEW_DRAG_END, dx, dy, user_data);
+    drag_dispatch(drag_id, VIEW_DRAG_END, dx, dy);
 
     /* moved 标志保留到下一次 PRESSED, 用来吞掉紧随的 CLICKED */
 }
@@ -154,6 +196,7 @@ static void view_drag_press_lost_cb(lv_event_t *e)
     s_drag.begun = false;
     manager_drag(drag_id_of(e), VIEW_DRAG_END,
                  s_drag.dx, s_drag.dy, drag_user_of(e));
+    drag_dispatch(drag_id_of(e), VIEW_DRAG_END, s_drag.dx, s_drag.dy);
 }
 
 /* 递归给屏幕下所有后代加 EVENT_BUBBLE, 让子按钮上的 PRESSED/PRESSING/RELEASED

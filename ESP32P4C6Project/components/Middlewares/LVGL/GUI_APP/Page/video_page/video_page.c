@@ -57,6 +57,7 @@ static video_page_ui_t s_ui =
     {
         .id        = VIDEO_PAGE_ID,
         .name      = "video",
+        .back_click_id = "back",
         .init      = video_page_create,
         .deinit    = video_page_destroy,
         .on_start  = video_page_on_start,
@@ -129,8 +130,6 @@ static void video_page_create(view_t *self)
         }
     }
 
-    /* 左右边缘滑动返回 */
-    view_edge_back_attach(ui->screen, "back");
 }
 
 /* 销毁视频页控件 */

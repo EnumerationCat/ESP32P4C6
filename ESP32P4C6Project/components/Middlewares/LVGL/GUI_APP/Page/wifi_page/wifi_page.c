@@ -68,6 +68,7 @@ static wifi_page_ui_t s_ui =
     {
         .id        = WIFI_PAGE_ID,
         .name      = "wifi",
+        .back_click_id = "back",
         .init      = wifi_page_create,
         .deinit    = wifi_page_destroy,
         .on_start  = wifi_page_on_start,
@@ -368,8 +369,6 @@ static void wifi_page_create(view_t *self)
     /* 键盘的输入目标 */
     lv_keyboard_set_textarea(ui->kb, ui->pw_ta);
 
-    /* 左右边缘滑动返回 */
-    view_edge_back_attach(ui->screen, "back");
 }
 
 /* 销毁连接页控件 */

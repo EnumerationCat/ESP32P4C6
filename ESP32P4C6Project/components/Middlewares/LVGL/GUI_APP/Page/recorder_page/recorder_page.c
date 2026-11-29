@@ -63,6 +63,7 @@ static recorder_page_ui_t s_ui =
     {
         .id        = RECORDER_PAGE_ID,
         .name      = "recorder",
+        .back_click_id = "back",
         .init      = recorder_page_create,
         .deinit    = recorder_page_destroy,
         .on_start  = recorder_page_on_start,
@@ -305,8 +306,6 @@ static void recorder_page_create(view_t *self)
     lv_obj_set_style_text_color(hint, lv_color_make(0x80, 0x80, 0x80), LV_PART_MAIN);
     lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -16);
 
-    /* 左右边缘滑动返回 */
-    view_edge_back_attach(ui->screen, "back");
 }
 
 /* 销毁录音页控件 */

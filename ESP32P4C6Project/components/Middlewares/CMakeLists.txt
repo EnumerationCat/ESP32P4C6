@@ -309,6 +309,7 @@ set(src_dirs    wifi_manager/wifi_manager.c
 				LVGL/GUI_APP/Framework/View/view_carousel.c
 				LVGL/GUI_APP/Framework/View/view_neg_panel.c
 				LVGL/GUI_APP/Framework/View/view_edge_back.c
+				LVGL/GUI_APP/Framework/View/view_gesture.c
 				LVGL/GUI_APP/Framework/Service/app_event.c
 				LVGL/GUI_APP/Framework/Service/recorder_event_service.c
 				LVGL/GUI_APP/Framework/Service/wifi_event_service.c

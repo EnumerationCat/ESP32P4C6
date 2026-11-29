@@ -18,7 +18,6 @@
 #include "view.h"
 #include "view_bind.h"
 #include "view_carousel.h"
-#include "view_neg_panel.h"
 #include "container_of.h"
 #include "lvgl.h"
 
@@ -44,8 +43,6 @@ static void home_on_start(view_t *self);
 static void home_on_resume(view_t *self);
 static void home_on_stop(view_t *self);
 static void home_on_click(view_t *self, const char *click_id, intptr_t user_data);
-static void home_on_drag(view_t *self, const char *drag_id, view_drag_phase_t phase,
-                         int32_t dx, int32_t dy, intptr_t user_data);
 
 /**********************
  *   STATIC VARIABLES
@@ -62,7 +59,6 @@ static user_home_page_ui_t s_ui =
         .on_resume = home_on_resume,
         .on_stop   = home_on_stop,
         .on_click  = home_on_click,
-        .on_drag   = home_on_drag,
     },
 };
 
@@ -178,10 +174,9 @@ static void home_init(view_t *self)
 
     view_bind_click(setting_btn, "set", 0);
 
-    /* 挂上拖拽换页: 左滑到弹窗测试页(横向), 下拉滑出负一屏遮罩(竖向) */
+    /* 横向换页配置: 左滑到弹窗测试页。
+     * 拖拽输入绑定、竖向负一屏下拉由框架统一装配(view_gesture)。 */
     view_carousel_setup(ui->screen, USER_HOME_PAGE_ID, USER_ONE_PAGE_ID, 0);
-    view_neg_panel_init();
-    view_bind_drag(ui->screen, "page", 0);
 }
 
 /* 销毁主界面控件 */
@@ -195,7 +190,6 @@ static void home_deinit(view_t *self)
     }
 
     view_carousel_clear(USER_HOME_PAGE_ID);
-    view_neg_panel_reset();
     lv_obj_del(ui->screen);
     ui->screen = NULL;
 }
@@ -278,25 +272,6 @@ static void home_on_click(view_t *self, const char *click_id, intptr_t user_data
     else if (strcmp(click_id, "set") == 0)
     {
         manager_gopage(SETTING_PAGE_ID);
-    }
-}
-
-/* 拖拽分发: "page" 交给换页模块处理, 其它拖拽ID各页自行扩展 */
-static void home_on_drag(view_t *self, const char *drag_id, view_drag_phase_t phase,
-                         int32_t dx, int32_t dy, intptr_t user_data)
-{
-    (void)user_data;
-
-    if (drag_id == NULL)
-    {
-        return;
-    }
-
-    if (strcmp(drag_id, "page") == 0)
-    {
-        /* 横向交给 carousel, 竖向下拉交给负一屏遮罩, 二者按主方向各自接合 */
-        view_carousel_on_drag(self, phase, dx, dy);
-        view_neg_panel_on_drag(self, phase, dx, dy);
     }
 }
 

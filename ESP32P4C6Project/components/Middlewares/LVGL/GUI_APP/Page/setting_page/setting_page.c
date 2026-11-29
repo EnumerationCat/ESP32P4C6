@@ -75,6 +75,7 @@ static setting_page_ui_t s_ui =
     {
         .id        = SETTING_PAGE_ID,
         .name      = "setting",
+        .back_click_id = "back",
         .init      = setting_page_create,
         .deinit    = setting_page_destroy,
         .on_start  = setting_page_on_start,
@@ -139,8 +140,6 @@ static void setting_page_create(view_t *self)
         ui->cards[i] = card_create(col, s_items[i].name, s_items[i].on, s_items[i].ctrl);
     }
 
-    /* 左右边缘滑动返回 */
-    view_edge_back_attach(ui->screen, "back");
 }
 
 /* 销毁页面控件 */
