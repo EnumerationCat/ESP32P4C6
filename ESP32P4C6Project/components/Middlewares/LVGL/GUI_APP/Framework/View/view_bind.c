@@ -5,7 +5,7 @@
 
 #include "view_bind.h"
 #include "page_manager.h"
-#include "view_carousel.h"
+#include "view_swipe_horizontal.h"
 #include "view_gesture.h"
 #include "lvgl.h"
 
@@ -40,7 +40,7 @@ static void view_click_cb(lv_event_t *e)
     intptr_t user_data = (intptr_t)lv_obj_get_user_data(obj);
 
     /* 拖拽换页松手后紧随而来的 CLICKED 需要丢弃; 吸附动画期间的点击也丢弃 */
-    if (s_drag.moved || view_carousel_is_animating())
+    if (s_drag.moved || view_swipe_horizontal_is_animating())
     {
         return;
     }

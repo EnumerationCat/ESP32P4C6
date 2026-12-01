@@ -17,7 +17,7 @@
 #include "page_manager.h"
 #include "view.h"
 #include "view_bind.h"
-#include "view_carousel.h"
+#include "view_swipe_horizontal.h"
 #include "container_of.h"
 #include "lvgl.h"
 
@@ -176,7 +176,7 @@ static void home_init(view_t *self)
 
     /* 横向换页配置: 左滑到弹窗测试页。
      * 拖拽输入绑定、竖向负一屏下拉由框架统一装配(view_gesture)。 */
-    view_carousel_setup(ui->screen, USER_HOME_PAGE_ID, USER_ONE_PAGE_ID, 0);
+    view_swipe_horizontal_setup(ui->screen, USER_HOME_PAGE_ID, USER_ONE_PAGE_ID, 0);
 }
 
 /* 销毁主界面控件 */
@@ -189,7 +189,7 @@ static void home_deinit(view_t *self)
         return;
     }
 
-    view_carousel_clear(USER_HOME_PAGE_ID);
+    view_swipe_horizontal_clear(USER_HOME_PAGE_ID);
     lv_obj_del(ui->screen);
     ui->screen = NULL;
 }
@@ -208,7 +208,7 @@ static void home_on_start(view_t *self)
     lv_scr_load(ui->screen);
     lv_obj_invalidate(ui->screen);
 
-    view_carousel_prewarm(USER_ONE_PAGE_ID);    /* 进页即把邻页建好, 首次拖动不卡 */
+    view_swipe_horizontal_prewarm(USER_ONE_PAGE_ID);    /* 进页即把邻页建好, 首次拖动不卡 */
 }
 
 /* 从挂起恢复: 资源还在, 只需重新载入屏幕 */
@@ -222,7 +222,7 @@ static void home_on_resume(view_t *self)
         lv_obj_invalidate(ui->screen);
     }
 
-    view_carousel_prewarm(USER_ONE_PAGE_ID);
+    view_swipe_horizontal_prewarm(USER_ONE_PAGE_ID);
 }
 
 /* 停止页面 */

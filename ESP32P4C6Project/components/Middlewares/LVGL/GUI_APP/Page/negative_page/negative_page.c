@@ -1,19 +1,19 @@
 /**
- * @file negative_one_page.c
+ * @file negative_page.c
  * @brief 负一屏页面: 从任意页下拉打开, 覆盖在上一层之上; 返回回到上一层
  *
  * 与其它页面相同的 C 式继承: base 必须是第一个成员。
  * 它就是一张普通页面, 由 page_manager 用 manager_gopage 进出(屏幕保留,
  * 再次打开走 on_resume, 因此手势不会被重复装配):
- *  - 打开/关闭: 由 view_neg_drawer 接管(页面屏幕跟手拖拽, 松手吸附);
- *  - 返回: 边缘返回/上滑 -> 本页 on_click("back") -> view_neg_drawer_request_close()
+ *  - 打开/关闭: 由 view_swipe_vertical 接管(页面屏幕跟手拖拽, 松手吸附);
+ *  - 返回: 边缘返回/上滑 -> 本页 on_click("back") -> view_swipe_vertical_request_close()
  *    (上滑关闭后 manager_gopage 回上一层)。
  */
 
-#include "negative_one_page.h"
+#include "negative_page.h"
 #include "page_manager.h"
 #include "view.h"
-#include "view_neg_drawer.h"
+#include "view_swipe_vertical.h"
 #include "container_of.h"
 #include "lvgl.h"
 
@@ -26,7 +26,7 @@ typedef struct
 {
     view_t    base;             /* Framework基类(必须放第一位) */
     lv_obj_t *screen;           /* 本页屏幕(常驻, 反复开关复用) */
-} negative_one_page_ui_t;
+} negative_page_ui_t;
 
 /**********************
  *  STATIC PROTOTYPES
@@ -38,12 +38,12 @@ static void neg_on_resume(view_t *self);
 static void neg_on_stop(view_t *self);
 static void neg_on_click(view_t *self, const char *click_id, intptr_t user_data);
 
-static negative_one_page_ui_t s_ui =
+static negative_page_ui_t s_ui =
 {
     .base =
     {
-        .id            = NEGATIVE_ONE_PAGE_ID,
-        .name          = "negative_one",
+        .id            = NEGATIVE_PAGE_ID,
+        .name          = "negative_page",
         .back_click_id = "back",     /* 边缘返回由框架自动装配 -> on_click("back") */
         .init          = neg_create,
         .deinit        = neg_destroy,
@@ -57,15 +57,15 @@ static negative_one_page_ui_t s_ui =
 /**********************
  *   界面
  **********************/
-static inline negative_one_page_ui_t *neg_ui(view_t *self)
+static inline negative_page_ui_t *neg_ui(view_t *self)
 {
-    return container_of(self, negative_one_page_ui_t, base);
+    return container_of(self, negative_page_ui_t, base);
 }
 
 /* 创建本页控件(幂等) */
 static void neg_create(view_t *self)
 {
-    negative_one_page_ui_t *ui = neg_ui(self);
+    negative_page_ui_t *ui = neg_ui(self);
     lv_obj_t *title;
     lv_obj_t *info;
     lv_obj_t *hint;
@@ -105,7 +105,7 @@ static void neg_create(view_t *self)
 /* 销毁本页控件(仅显式 deinit 时使用; 正常进出走 on_pause 保留屏幕) */
 static void neg_destroy(view_t *self)
 {
-    negative_one_page_ui_t *ui = neg_ui(self);
+    negative_page_ui_t *ui = neg_ui(self);
 
     if (ui->screen == NULL)
     {
@@ -120,10 +120,10 @@ static void neg_destroy(view_t *self)
  *   生命周期
  **********************/
 
-/* 首次进入: 创建控件, 归位并载入屏幕(跟手下拉/吸附由 view_neg_drawer 接手) */
+/* 首次进入: 创建控件, 归位并载入屏幕(跟手下拉/吸附由 view_swipe_vertical 接手) */
 static void neg_on_start(view_t *self)
 {
-    negative_one_page_ui_t *ui = neg_ui(self);
+    negative_page_ui_t *ui = neg_ui(self);
 
     neg_create(self);
     if (ui->screen != NULL)
@@ -137,7 +137,7 @@ static void neg_on_start(view_t *self)
 /* 从挂起恢复: 屏幕沿用, 只需归位并重新载入 */
 static void neg_on_resume(view_t *self)
 {
-    negative_one_page_ui_t *ui = neg_ui(self);
+    negative_page_ui_t *ui = neg_ui(self);
 
     if (ui->screen != NULL)
     {
@@ -161,7 +161,7 @@ static void neg_on_click(view_t *self, const char *click_id, intptr_t user_data)
 
     if (click_id != NULL && strcmp(click_id, "back") == 0)
     {
-        view_neg_drawer_request_close();
+        view_swipe_vertical_request_close();
     }
 }
 
@@ -169,7 +169,7 @@ static void neg_on_click(view_t *self, const char *click_id, intptr_t user_data)
  *   GLOBAL FUNCTIONS
  **********************/
 
-void negative_one_page_init(void)
+void negative_page_init(void)
 {
     page_manager_init();
     page_register(&s_ui.base);

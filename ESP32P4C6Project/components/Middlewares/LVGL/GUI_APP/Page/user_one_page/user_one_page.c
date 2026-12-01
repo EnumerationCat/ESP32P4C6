@@ -11,7 +11,7 @@
 #include "page_manager.h"
 #include "view.h"
 #include "view_bind.h"
-#include "view_carousel.h"
+#include "view_swipe_horizontal.h"
 #include "container_of.h"
 #include "popup_notice.h"
 #include "popup_confirm.h"
@@ -198,7 +198,7 @@ static void one_page_create(view_t *self)
     lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -16);
 
     /* 横向换页配置: 右滑拖回主界面。拖拽绑定由框架统一装配。 */
-    view_carousel_setup(ui->screen, USER_ONE_PAGE_ID, 0, USER_HOME_PAGE_ID);
+    view_swipe_horizontal_setup(ui->screen, USER_ONE_PAGE_ID, 0, USER_HOME_PAGE_ID);
 }
 
 /* 销毁本页控件 */
@@ -211,7 +211,7 @@ static void one_page_destroy(view_t *self)
         return;
     }
 
-    view_carousel_clear(USER_ONE_PAGE_ID);
+    view_swipe_horizontal_clear(USER_ONE_PAGE_ID);
     lv_obj_del(ui->screen);
     ui->screen = NULL;
 }
@@ -225,7 +225,7 @@ static void one_page_on_start(view_t *self)
     lv_scr_load(ui->screen);
     lv_obj_invalidate(ui->screen);
 
-    view_carousel_prewarm(USER_HOME_PAGE_ID);   /* 进页即把邻页建好, 首次拖动不卡 */
+    view_swipe_horizontal_prewarm(USER_HOME_PAGE_ID);   /* 进页即把邻页建好, 首次拖动不卡 */
 }
 
 /* 从挂起恢复 */
@@ -239,7 +239,7 @@ static void one_page_on_resume(view_t *self)
         lv_obj_invalidate(ui->screen);
     }
 
-    view_carousel_prewarm(USER_HOME_PAGE_ID);
+    view_swipe_horizontal_prewarm(USER_HOME_PAGE_ID);
 }
 
 /* 停止页面 */

@@ -5,7 +5,7 @@
 #include "shell_page.h"
 #include "user_home_page.h"
 #include "user_one_page.h"
-#include "negative_one_page.h"
+#include "negative_page.h"
 #include "video_page.h"
 #include "usb_disk_page.h"
 #include "recorder_page.h"
@@ -25,7 +25,7 @@ static void (*const k_page_inits[])(void) =
     shell_page_init,
     user_home_page_init,
     user_one_page_init,
-    negative_one_page_init,
+    negative_page_init,
     video_page_init,
     usb_disk_page_init,
     recorder_page_init,

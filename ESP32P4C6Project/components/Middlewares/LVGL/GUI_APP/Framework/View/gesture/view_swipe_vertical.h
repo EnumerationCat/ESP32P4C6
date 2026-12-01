@@ -1,5 +1,5 @@
 /**
- * @file view_neg_drawer.h
+ * @file view_swipe_vertical.h
  * @brief 负一屏抽屉(View层): 仍是 page_manager 管理的普通页面, 但用"页面屏幕跟手拖拽"打开/关闭
  *
  * 与早期遮罩版的手感一致:
@@ -12,8 +12,8 @@
  * 由 view_gesture_dispatch 统一路由, 页面不需要直接调用。
  */
 
-#ifndef VIEW_NEG_DRAWER_H
-#define VIEW_NEG_DRAWER_H
+#ifndef VIEW_SWIPE_VERTICAL_H
+#define VIEW_SWIPE_VERTICAL_H
 
 #include "view.h"
 
@@ -32,7 +32,7 @@ extern "C" {
  * @param       allow_pull: 本次手势是否允许下拉打开(命中的滚动容器未到顶才允许)
  * @retval      无
  */
-void view_neg_drawer_on_drag(view_drag_phase_t phase, int32_t dx, int32_t dy, bool allow_pull);
+void view_swipe_vertical_on_drag(view_drag_phase_t phase, int32_t dx, int32_t dy, bool allow_pull);
 
 /**
  * @brief       请求关闭负一屏(供边缘返回/点击返回复用)
@@ -41,10 +41,10 @@ void view_neg_drawer_on_drag(view_drag_phase_t phase, int32_t dx, int32_t dy, bo
  * @param       无
  * @retval      无
  */
-void view_neg_drawer_request_close(void);
+void view_swipe_vertical_request_close(void);
 
 #ifdef __cplusplus
 } /* extern "C" */
 #endif
 
-#endif /* VIEW_NEG_DRAWER_H */
+#endif /* VIEW_SWIPE_VERTICAL_H */

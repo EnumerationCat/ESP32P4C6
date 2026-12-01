@@ -1,15 +1,15 @@
 /**
- * @file view_neg_drawer.c
+ * @file view_swipe_vertical.c
  * @brief 负一屏抽屉实现: 页面屏幕跟手拖拽 + 吸附/回弹 + gopage 提交
  *
  * 渲染: 切到负一屏页后, 把旧页挂到 display->prev_scr, 负一屏屏幕 y 从 -H 开始随手指
  *       移动, 覆盖旧页; 松手用短动画吸附到打开(0)或弹回(-H), 完成后再 gopage 提交。
  */
 
-#include "view_neg_drawer.h"
+#include "view_swipe_vertical.h"
 #include "page_manager.h"
-#include "negative_one_page.h"
-#include "view_carousel.h"
+#include "negative_page.h"
+#include "view_swipe_horizontal.h"
 #include "view_animation.h"
 #include "lvgl.h"
 
@@ -204,7 +204,7 @@ static void nd_engage_open(int32_t dy)
     s_nd.under    = lv_scr_act();
     s_nd.under_id = cur->id;
 
-    if (!manager_gopage(NEGATIVE_ONE_PAGE_ID))
+    if (!manager_gopage(NEGATIVE_PAGE_ID))
     {
         s_nd.under    = NULL;
         s_nd.under_id = 0;
@@ -328,9 +328,9 @@ static void nd_snap(void)
 /**********************
  *   GLOBAL FUNCTIONS
  **********************/
-void view_neg_drawer_on_drag(view_drag_phase_t phase, int32_t dx, int32_t dy, bool allow_pull)
+void view_swipe_vertical_on_drag(view_drag_phase_t phase, int32_t dx, int32_t dy, bool allow_pull)
 {
-    if (s_nd.animating || view_animation_is_sliding() || view_carousel_is_animating())
+    if (s_nd.animating || view_animation_is_sliding() || view_swipe_horizontal_is_animating())
     {
         if (phase == VIEW_DRAG_END)
         {
@@ -344,7 +344,7 @@ void view_neg_drawer_on_drag(view_drag_phase_t phase, int32_t dx, int32_t dy, bo
     {
         view_t *cur = page_current();
 
-        if (cur == NULL || cur->id != NEGATIVE_ONE_PAGE_ID)
+        if (cur == NULL || cur->id != NEGATIVE_PAGE_ID)
         {
             s_nd.open     = false;
             s_nd.neg      = NULL;
@@ -423,7 +423,7 @@ void view_neg_drawer_on_drag(view_drag_phase_t phase, int32_t dx, int32_t dy, bo
     }
 }
 
-void view_neg_drawer_request_close(void)
+void view_swipe_vertical_request_close(void)
 {
     int32_t h;
 

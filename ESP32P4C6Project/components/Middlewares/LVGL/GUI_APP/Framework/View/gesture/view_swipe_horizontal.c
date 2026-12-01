@@ -1,5 +1,5 @@
 /**
- * @file view_carousel.c
+ * @file view_swipe_horizontal.c
  * @brief 拖拽换页实现: 利用 lv_disp.prev_scr 让相邻页与当前页一起跟手平移
  *
  * 原理:
@@ -12,11 +12,11 @@
  *    把两屏 set_pos(0,0) 并把 prev_scr 清空, 否则残留的 prev_scr 会在该页
  *    on_stop 删屏后变成悬垂指针。
  *
- * 输入来自框架 on_drag: 页面在 on_drag 里把 "page" 转发到 view_carousel_on_drag,
+ * 输入来自框架 on_drag: 页面在 on_drag 里把 "page" 转发到 view_swipe_horizontal_on_drag,
  * 本模块据此完成"接合 -> 跟手 -> 吸附提交"全过程。
  */
 
-#include "view_carousel.h"
+#include "view_swipe_horizontal.h"
 #include "page_manager.h"
 #include "view.h"
 #include "lvgl.h"
@@ -128,7 +128,7 @@ static lv_obj_t *vc_ensure_screen(uint16_t id)
 
     v->init(v);                     /* 只创建控件; 不会 lv_scr_load */
 
-    pg = vc_find(id);               /* init 里会调用 view_carousel_setup 注册屏幕 */
+    pg = vc_find(id);               /* init 里会调用 view_swipe_horizontal_setup 注册屏幕 */
     scr = (pg != NULL) ? pg->scr : NULL;
 
     return scr;
@@ -427,7 +427,7 @@ static void vc_anim_ready(lv_anim_t *a)
 /**********************
  *   GLOBAL FUNCTIONS
  **********************/
-void view_carousel_setup(lv_obj_t *screen, uint16_t self_id,
+void view_swipe_horizontal_setup(lv_obj_t *screen, uint16_t self_id,
                          uint16_t next_id, uint16_t prev_id)
 {
     vc_page_t *pg = vc_find(self_id);
@@ -448,7 +448,7 @@ void view_carousel_setup(lv_obj_t *screen, uint16_t self_id,
     pg->scr  = screen;
 }
 
-void view_carousel_clear(uint16_t self_id)
+void view_swipe_horizontal_clear(uint16_t self_id)
 {
     vc_page_t *pg = vc_find(self_id);
 
@@ -458,12 +458,12 @@ void view_carousel_clear(uint16_t self_id)
     }
 }
 
-void view_carousel_prewarm(uint16_t id)
+void view_swipe_horizontal_prewarm(uint16_t id)
 {
     (void)vc_ensure_screen(id);
 }
 
-void view_carousel_on_drag(view_t *self, view_drag_phase_t phase,
+void view_swipe_horizontal_on_drag(view_t *self, view_drag_phase_t phase,
                            int32_t dx, int32_t dy)
 {
     if (self == NULL)
@@ -495,7 +495,7 @@ void view_carousel_on_drag(view_t *self, view_drag_phase_t phase,
     }
 }
 
-bool view_carousel_is_animating(void)
+bool view_swipe_horizontal_is_animating(void)
 {
     return s_run.animating;
 }

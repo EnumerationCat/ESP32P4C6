@@ -5,8 +5,8 @@
 
 #include "view_gesture.h"
 #include "view_bind.h"
-#include "view_carousel.h"
-#include "view_neg_drawer.h"
+#include "view_swipe_horizontal.h"
+#include "view_swipe_vertical.h"
 #include "view_edge_back.h"
 #include "page_manager.h"
 #include "lvgl.h"
@@ -54,8 +54,8 @@ void view_gesture_dispatch(view_drag_phase_t phase, int32_t dx, int32_t dy, bool
     }
 
     /* 横向换页: 只有配置了邻页的页面(carousel_setup)才会接合, 其它页内部忽略 */
-    view_carousel_on_drag(cur, phase, dx, dy);
+    view_swipe_horizontal_on_drag(cur, phase, dx, dy);
 
     /* 竖向: 下拉打开负一屏 / 负一屏上滑关闭(页面屏幕跟手拖拽) */
-    view_neg_drawer_on_drag(phase, dx, dy, allow_pull);
+    view_swipe_vertical_on_drag(phase, dx, dy, allow_pull);
 }

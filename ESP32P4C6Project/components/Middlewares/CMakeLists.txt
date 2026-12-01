@@ -288,7 +288,7 @@ set(src_dirs    wifi_manager/wifi_manager.c
 
 				LVGL/GUI_APP/Page/user_home_page/user_home_page.c
 				LVGL/GUI_APP/Page/user_one_page/user_one_page.c
-				LVGL/GUI_APP/Page/negative_one_page/negative_one_page.c
+				LVGL/GUI_APP/Page/negative_page/negative_page.c
 				LVGL/GUI_APP/Page/shell_page/shell_page.c
 				LVGL/GUI_APP/Page/video_page/video_page.c
 				LVGL/GUI_APP/Page/usb_disk_page/usb_disk_page.c
@@ -306,10 +306,10 @@ set(src_dirs    wifi_manager/wifi_manager.c
 				LVGL/GUI_APP/Framework/Manage/page_manager.c
 				LVGL/GUI_APP/Framework/Manage/page_init.c
 				LVGL/GUI_APP/Framework/View/view_bind.c
-				LVGL/GUI_APP/Framework/View/view_animation.c
-				LVGL/GUI_APP/Framework/View/view_carousel.c
-				LVGL/GUI_APP/Framework/View/view_edge_back.c
-				LVGL/GUI_APP/Framework/View/view_neg_drawer.c
+				LVGL/GUI_APP/Framework/View/anim/view_animation.c
+				LVGL/GUI_APP/Framework/View/gesture/view_swipe_horizontal.c
+				LVGL/GUI_APP/Framework/View/gesture/view_edge_back.c
+				LVGL/GUI_APP/Framework/View/gesture/view_swipe_vertical.c
 				LVGL/GUI_APP/Framework/View/view_gesture.c
 				LVGL/GUI_APP/Framework/Service/app_event.c
 				LVGL/GUI_APP/Framework/Service/recorder_event_service.c
@@ -360,7 +360,9 @@ set(include_dirs wifi_manager
 				 LVGL/GUI_APP/Page/shell_page
 				 LVGL/GUI_APP/Page/user_home_page
 				 LVGL/GUI_APP/Page/user_one_page
-				 LVGL/GUI_APP/Page/negative_one_page
+				 LVGL/GUI_APP/Page/negative_page
+				 LVGL/GUI_APP/Framework/View/gesture
+				 LVGL/GUI_APP/Framework/View/anim
 				 LVGL/GUI_APP/Page/video_page
 				 LVGL/GUI_APP/Page/usb_disk_page
 				 LVGL/GUI_APP/Page/recorder_page
