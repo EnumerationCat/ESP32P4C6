@@ -12,15 +12,10 @@
 #include "page_manager.h"
 #include "page_init.h"
 #include "camera_page.h"
-#include "wifi_manager.h"
-#include "onenet_mqtt.h"
-#include "onenet_dm.h"
 #include "mipi_cam.h"
 #include <stdio.h>
 #include <stdbool.h>
 #include <string.h>
-
-static const char *TAG = "MAIN";
 
 /**
  * @brief       相机按钮回调(用户界面无返回值)
@@ -85,7 +80,6 @@ static void lvgl_task(void *arg)
 void app_main(void)
 {
     esp_err_t ret;
-    bool onenet_running = false;
 
     ret = nvs_flash_init();     /* 初始化NVS */
     if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND)
@@ -105,30 +99,6 @@ void app_main(void)
     /* 摄像头只做初始化, 点击界面上的相机按钮后再开始全屏预览 */
     user_home_page_set_camera_cb(camera_btn_handler);
 
-    /* WiFi协议栈由WiFi页面模块初始化; 连接哪个热点也在WiFi页面里选择 */
-    onenet_dm_init();
-
     /* 主任务栈只有3584字节, LVGL放到独立任务中运行 */
     xTaskCreate(lvgl_task, "lvgl", 8 * 1024, NULL, 4, NULL);
-    /* WiFi连上后启动OneNET；断网时停止，重连后再次启动。
-     * onenet_running 用于保证只创建一次MQTT客户端，避免重复启动耗尽内存 */
-    while (1)
-    {
-        if (wifi_manager_is_connect())
-        {
-            if (!onenet_running && onenet_start() == ESP_OK)
-            {
-                onenet_running = true;
-                ESP_LOGI(TAG, "onenet started");
-            }
-        }
-        else if (onenet_running)
-        {
-            onenet_stop();
-            onenet_running = false;
-            ESP_LOGW(TAG, "wifi lost, onenet stopped");
-        }
-
-        vTaskDelay(pdMS_TO_TICKS(3000));
-    }
 }
