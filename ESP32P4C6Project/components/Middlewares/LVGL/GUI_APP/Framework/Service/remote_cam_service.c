@@ -1,0 +1,503 @@
+/**
+ * @file remote_cam_service.c
+ * @brief 远程摄像头接收服务实现
+ *
+ * 任务流程: 等 WiFi -> 连接服务器订阅端口 -> AUTH -> 收 [4B len][JPEG] ->
+ * 硬件 JPEG 解码为 RGB565 -> 等比缩放居中写入"非显示中"的整屏缓冲。
+ * 显示端(LVGL 任务)通过 ready/disp 双缓冲取帧, 与 camera_stream_service 相同。
+ */
+
+#include "remote_cam_service.h"
+
+#include "wifi_manager.h"
+#include "lcd.h"
+#include "mjpeg.h"
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+
+#include "driver/jpeg_decode.h"
+
+#include "lwip/sockets.h"
+#include "lwip/inet.h"
+
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+
+static const char *TAG = "rcam";
+
+#define RCAM_TASK_STACK           8192
+#define RCAM_TASK_PRIO            5
+#define RCAM_RETRY_MS             3000    /* 连接失败后的重试间隔 */
+#define RCAM_CONNECT_TIMEOUT_MS   3000    /* TCP connect 超时 */
+#define RCAM_RECV_TIMEOUT_MS      4000    /* 收帧超时(心跳间隔 2s) */
+#define RCAM_NO_SIGNAL_MS         3000    /* 收到心跳但这么久没有帧 -> 摄像头离线 */
+#define RCAM_FRAME_MAX            (512 * 1024)
+
+static uint8_t *s_buf[2];               /* 双缓冲: 整屏 RGB565 */
+static size_t s_buf_size;               /* 单缓冲字节数 */
+static uint16_t s_scr_w;
+static uint16_t s_scr_h;
+
+static uint8_t *s_rx;                   /* 接收 JPEG 的暂存缓冲 */
+
+static TaskHandle_t s_task;             /* 接收任务句柄, 退出后置 NULL */
+static volatile bool s_running;         /* 任务运行标志 */
+static volatile int s_sock = -1;        /* 当前 socket, 供停止时 shutdown */
+static volatile rcam_state_t s_state = RCAM_OFF;
+
+static volatile int s_ready = -1;       /* 任务刚写完的缓冲下标(-1=无新帧) */
+static volatile int s_disp;             /* 当前显示中的缓冲下标 */
+
+static jpeg_decoder_handle_t s_jpgd;    /* 硬件 JPEG 解码器 */
+static uint8_t *s_dec_buf;              /* 解码输出缓冲 */
+static size_t s_dec_size;
+static uint16_t s_frame_w;              /* 当前解码尺寸 */
+static uint16_t s_frame_h;
+
+/**
+ * @brief       从 JPEG 的 SOF 段解析宽高
+ * @param       d/n: JPEG 数据
+ * @param       w/h: 输出宽高
+ * @retval      true:解析成功
+ */
+static bool jpeg_frame_size(const uint8_t *d, size_t n, uint16_t *w, uint16_t *h)
+{
+    size_t i = 2;
+
+    if (n < 4 || d[0] != 0xFF || d[1] != 0xD8) {
+        return false;
+    }
+
+    while (i + 9 < n) {
+        if (d[i] != 0xFF) {
+            i++;
+            continue;
+        }
+
+        uint8_t m = d[i + 1];
+        if (m == 0xFF) {
+            i++;
+            continue;
+        }
+        /* 无长度字段的标记 */
+        if (m == 0xD8 || m == 0xD9 || (m >= 0xD0 && m <= 0xD7) || m == 0x01) {
+            i += 2;
+            continue;
+        }
+
+        size_t seglen = ((size_t)d[i + 2] << 8) | d[i + 3];
+        if (seglen < 2 || i + 2 + seglen > n) {
+            return false;
+        }
+
+        /* SOF0..SOF3 / SOF5..SOF7 / SOF9..SOF11 / SOF13..SOF15 */
+        bool sof = (m >= 0xC0 && m <= 0xC3) || (m >= 0xC5 && m <= 0xC7) ||
+                   (m >= 0xC9 && m <= 0xCB) || (m >= 0xCD && m <= 0xCF);
+        if (sof) {
+            if (seglen < 7) {
+                return false;
+            }
+            *h = ((uint16_t)d[i + 5] << 8) | d[i + 6];
+            *w = ((uint16_t)d[i + 7] << 8) | d[i + 8];
+            return *w > 0 && *h > 0;
+        }
+
+        i += 2 + seglen;
+    }
+
+    return false;
+}
+
+/**
+ * @brief       按帧尺寸准备解码器与输出缓冲(尺寸变化时重建)
+ */
+static bool decoder_prepare(uint16_t w, uint16_t h)
+{
+    if (s_jpgd != NULL && s_frame_w == w && s_frame_h == h) {
+        return true;
+    }
+
+    if (s_jpgd != NULL) {
+        jpeg_del_decoder_engine(s_jpgd);
+        s_jpgd = NULL;
+    }
+    if (s_dec_buf != NULL) {
+        heap_caps_free(s_dec_buf);
+        s_dec_buf = NULL;
+        s_dec_size = 0;
+    }
+
+    jpeg_decode_engine_cfg_t eng_cfg = {
+        .intr_priority = 0,
+        .timeout_ms    = -1,
+    };
+    if (jpeg_new_decoder_engine(&eng_cfg, &s_jpgd) != ESP_OK) {
+        ESP_LOGE(TAG, "create jpeg decoder failed");
+        s_jpgd = NULL;
+        return false;
+    }
+
+    jpeg_decode_memory_alloc_cfg_t mem_cfg = {
+        .buffer_direction = JPEG_DEC_ALLOC_OUTPUT_BUFFER,
+    };
+    uint32_t bw = (w + 31) & ~31u;
+    uint32_t bh = (h + 31) & ~31u;
+    s_dec_buf = jpeg_alloc_decoder_mem(bw * bh * 2, &mem_cfg, &s_dec_size);
+    if (s_dec_buf == NULL) {
+        ESP_LOGE(TAG, "alloc decoder output failed (%ux%u)", w, h);
+        jpeg_del_decoder_engine(s_jpgd);
+        s_jpgd = NULL;
+        return false;
+    }
+
+    s_frame_w = w;
+    s_frame_h = h;
+    ESP_LOGI(TAG, "jpeg %ux%u (out %u bytes)", w, h, (unsigned)s_dec_size);
+    return true;
+}
+
+/**
+ * @brief       解码一帧并写入非显示缓冲; 上一帧未取走时丢弃
+ */
+static bool publish_frame(const uint8_t *jpg, uint32_t len)
+{
+    static jpeg_decode_cfg_t cfg = {
+        .output_format = JPEG_DECODE_OUT_FORMAT_RGB565,
+        .rgb_order     = JPEG_DEC_RGB_ELEMENT_ORDER_BGR,
+    };
+    uint16_t w;
+    uint16_t h;
+    uint32_t out_size = 0;
+
+    if (s_ready >= 0) {
+        return false;
+    }
+    if (!jpeg_frame_size(jpg, len, &w, &h) || !decoder_prepare(w, h)) {
+        return false;
+    }
+    if (jpeg_decoder_process(s_jpgd, &cfg, jpg, len, s_dec_buf,
+                             (uint32_t)s_dec_size, &out_size) != ESP_OK || out_size == 0) {
+        return false;
+    }
+
+    int idx = 1 - s_disp;
+    uint16_t *dst = (uint16_t *)s_buf[idx];
+
+    /* 黑边: 每帧先整屏清黑, 再把画面居中画进去 */
+    memset(dst, 0, s_buf_size);
+
+    uint32_t dw = s_scr_w;
+    uint32_t dh = (uint32_t)((uint64_t)h * s_scr_w / w);
+    if (dh > s_scr_h) {
+        dh = s_scr_h;
+        dw = (uint32_t)((uint64_t)w * s_scr_h / h);
+    }
+    int dx = ((int)s_scr_w - (int)dw) / 2;
+    int dy = ((int)s_scr_h - (int)dh) / 2;
+
+    uint32_t sstride = (w + 15) & ~15u;    /* JPEG 输出行按 MCU 对齐 */
+    rgb565_scale_nn((const uint16_t *)s_dec_buf, sstride, w, h,
+                    dst + (size_t)dy * s_scr_w + dx, s_scr_w, dw, dh);
+
+    s_ready = idx;
+    return true;
+}
+
+static bool send_all(int fd, const uint8_t *src, size_t len)
+{
+    while (len > 0) {
+        int r = send(fd, src, len, 0);
+        if (r <= 0) {
+            return false;
+        }
+        src += r;
+        len -= (size_t)r;
+    }
+    return true;
+}
+
+static bool recv_all(int fd, uint8_t *dst, size_t len)
+{
+    while (len > 0) {
+        int r = recv(fd, dst, len, 0);
+        if (r <= 0) {
+            return false;
+        }
+        dst += r;
+        len -= (size_t)r;
+    }
+    return true;
+}
+
+/**
+ * @brief       连接订阅端口并完成 AUTH
+ * @retval      socket; 失败返回 -1
+ */
+static int rcam_connect(void)
+{
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) {
+        return -1;
+    }
+    s_sock = fd;
+
+    /* 非阻塞 connect + select, 保证停止时不会被长时间阻塞 */
+    int flags = fcntl(fd, F_GETFL, 0);
+    fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+
+    struct sockaddr_in sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_port   = htons(REMOTE_CAM_SERVER_PORT);
+    sa.sin_addr.s_addr = inet_addr(REMOTE_CAM_SERVER_IP);
+
+    if (connect(fd, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
+        if (errno != EINPROGRESS) {
+            goto fail;
+        }
+
+        fd_set wf;
+        fd_set ef;
+        struct timeval tv = {
+            .tv_sec  = RCAM_CONNECT_TIMEOUT_MS / 1000,
+            .tv_usec = (RCAM_CONNECT_TIMEOUT_MS % 1000) * 1000,
+        };
+        FD_ZERO(&wf);
+        FD_SET(fd, &wf);
+        FD_ZERO(&ef);
+        FD_SET(fd, &ef);
+
+        if (select(fd + 1, NULL, &wf, &ef, &tv) <= 0) {
+            goto fail;
+        }
+
+        int soerr = 0;
+        socklen_t slen = sizeof(soerr);
+        if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &soerr, &slen) != 0 || soerr != 0) {
+            goto fail;
+        }
+    }
+
+    fcntl(fd, F_SETFL, flags);      /* 恢复阻塞 */
+
+    struct timeval rcv = {
+        .tv_sec  = RCAM_RECV_TIMEOUT_MS / 1000,
+        .tv_usec = 0,
+    };
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &rcv, sizeof(rcv));
+
+    char auth[64];
+    int n = snprintf(auth, sizeof(auth), "AUTH %s\n", REMOTE_CAM_TOKEN);
+    if (n <= 0 || (size_t)n >= sizeof(auth) ||
+        !send_all(fd, (const uint8_t *)auth, (size_t)n)) {
+        goto fail;
+    }
+
+    char line[16];
+    int len = 0;
+    while (len < (int)sizeof(line) - 1) {
+        char c;
+        if (recv(fd, &c, 1, 0) != 1) {
+            goto fail;
+        }
+        if (c == '\n') {
+            break;
+        }
+        line[len++] = c;
+    }
+    line[len] = '\0';
+    if (strncmp(line, "OK", 2) != 0) {
+        goto fail;
+    }
+
+    return fd;
+
+fail:
+    close(fd);
+    s_sock = -1;
+    return -1;
+}
+
+/**
+ * @brief       接收任务: 自带动线重连
+ */
+static void remote_cam_task(void *arg)
+{
+    uint8_t hdr[4];
+    int64_t last_frame_ms = 0;
+
+    (void)arg;
+
+    while (s_running) {
+        if (!wifi_manager_is_connect()) {
+            s_state = RCAM_CONNECTING;
+            vTaskDelay(pdMS_TO_TICKS(RCAM_RETRY_MS));
+            continue;
+        }
+
+        s_state = RCAM_CONNECTING;
+        int fd = rcam_connect();
+        if (fd < 0) {
+            if (s_running) {
+                ESP_LOGW(TAG, "connect/auth failed");
+                s_state = RCAM_ERROR;
+                vTaskDelay(pdMS_TO_TICKS(RCAM_RETRY_MS));
+            }
+            continue;
+        }
+
+        ESP_LOGI(TAG, "subscriber connected");
+        last_frame_ms = esp_timer_get_time() / 1000;
+
+        while (s_running) {
+            if (!recv_all(fd, hdr, sizeof(hdr))) {
+                break;
+            }
+
+            uint32_t n = ((uint32_t)hdr[0] << 24) | ((uint32_t)hdr[1] << 16) |
+                         ((uint32_t)hdr[2] << 8) | (uint32_t)hdr[3];
+            if (n == 0) {
+                /* 心跳: 服务器在线, 但摄像头可能没推流 */
+                if (esp_timer_get_time() / 1000 - last_frame_ms > RCAM_NO_SIGNAL_MS) {
+                    s_state = RCAM_NO_SIGNAL;
+                }
+                continue;
+            }
+            if (n > RCAM_FRAME_MAX) {
+                ESP_LOGW(TAG, "frame too large (%u), reconnect", (unsigned)n);
+                break;
+            }
+            if (!recv_all(fd, s_rx, n)) {
+                break;
+            }
+
+            last_frame_ms = esp_timer_get_time() / 1000;
+            s_state = RCAM_STREAMING;
+            publish_frame(s_rx, n);
+        }
+
+        close(fd);
+        s_sock = -1;
+
+        if (s_running) {
+            ESP_LOGW(TAG, "disconnected, retry in %d ms", RCAM_RETRY_MS);
+            s_state = RCAM_ERROR;
+            vTaskDelay(pdMS_TO_TICKS(RCAM_RETRY_MS));
+        }
+    }
+
+    if (s_jpgd != NULL) {
+        jpeg_del_decoder_engine(s_jpgd);
+        s_jpgd = NULL;
+    }
+    if (s_dec_buf != NULL) {
+        heap_caps_free(s_dec_buf);
+        s_dec_buf = NULL;
+        s_dec_size = 0;
+    }
+
+    s_sock = -1;
+    s_state = RCAM_OFF;
+    s_task = NULL;
+    vTaskDelete(NULL);
+}
+
+bool remote_cam_start(void)
+{
+    if (s_task != NULL) {
+        return true;
+    }
+    if (lcddev.width == 0 || lcddev.height == 0) {
+        return false;
+    }
+
+    s_scr_w = (uint16_t)lcddev.width;
+    s_scr_h = (uint16_t)lcddev.height;
+    s_buf_size = (size_t)s_scr_w * s_scr_h * 2;
+
+    if (s_buf[0] == NULL) {
+        for (int i = 0; i < 2; i++) {
+            s_buf[i] = heap_caps_malloc(s_buf_size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+            if (s_buf[i] == NULL) {
+                ESP_LOGE(TAG, "alloc display buffer %d failed (%u bytes)",
+                         i, (unsigned)s_buf_size);
+                heap_caps_free(s_buf[0]);
+                s_buf[0] = NULL;
+                return false;
+            }
+            memset(s_buf[i], 0, s_buf_size);
+        }
+    }
+
+    if (s_rx == NULL) {
+        s_rx = heap_caps_malloc(RCAM_FRAME_MAX, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (s_rx == NULL) {
+            ESP_LOGE(TAG, "alloc rx buffer failed");
+            return false;
+        }
+    }
+
+    s_ready = -1;
+    s_disp  = 0;
+    s_state = RCAM_CONNECTING;
+    s_running = true;
+
+    if (xTaskCreatePinnedToCore(remote_cam_task, "rcam", RCAM_TASK_STACK,
+                                NULL, RCAM_TASK_PRIO, &s_task, 0) != pdPASS) {
+        ESP_LOGE(TAG, "create task failed");
+        s_running = false;
+        s_state = RCAM_OFF;
+        return false;
+    }
+
+    return true;
+}
+
+void remote_cam_stop(void)
+{
+    if (s_task == NULL) {
+        s_state = RCAM_OFF;
+        return;
+    }
+
+    s_running = false;
+
+    int fd = s_sock;
+    if (fd >= 0) {
+        shutdown(fd, SHUT_RDWR);    /* 让阻塞的 connect/recv 立即返回 */
+    }
+
+    for (int i = 0; i < 300 && s_task != NULL; i++) {
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+
+    s_state = RCAM_OFF;
+}
+
+const void *remote_cam_take_frame(void)
+{
+    int idx = s_ready;
+
+    if (idx < 0) {
+        return NULL;
+    }
+
+    /* 先登记新的显示缓冲, 再清 ready, 避免任务立刻覆盖刚取走的那块 */
+    s_disp  = idx;
+    s_ready = -1;
+
+    return s_buf[idx];
+}
+
+rcam_state_t remote_cam_state(void)
+{
+    return s_state;
+}

@@ -296,6 +296,7 @@ set(src_dirs    wifi_manager/wifi_manager.c
 				LVGL/GUI_APP/Page/recorder_play_page/recorder_play_page.c
 				LVGL/GUI_APP/Page/wifi_page/wifi_page.c
 				LVGL/GUI_APP/Page/camera_page/camera_page.c
+				LVGL/GUI_APP/Page/remote_cam_page/remote_cam_page.c
 				LVGL/GUI_APP/Page/setting_page/setting_page.c
 				LVGL/GUI_APP/Comp/card.c
 				LVGL/GUI_APP/Framework/POPUP/popup_notice.c
@@ -315,6 +316,7 @@ set(src_dirs    wifi_manager/wifi_manager.c
 				LVGL/GUI_APP/Framework/Service/recorder_event_service.c
 				LVGL/GUI_APP/Framework/Service/wifi_event_service.c
 				LVGL/GUI_APP/Framework/Service/camera_stream_service.c
+				LVGL/GUI_APP/Framework/Service/remote_cam_service.c
 				LVGL/GUI_APP/Framework/Service/video_event_service.c
 				LVGL/GUI_APP/Framework/shell_core.c
 				LVGL/GUI_APP/Framework/command.c
@@ -369,6 +371,7 @@ set(include_dirs wifi_manager
 				 LVGL/GUI_APP/Page/recorder_play_page
 				 LVGL/GUI_APP/Page/wifi_page
 				 LVGL/GUI_APP/Page/camera_page
+				 LVGL/GUI_APP/Page/remote_cam_page
 				 LVGL/GUI_APP/Page/setting_page
 				 LVGL/GUI_APP/Comp
 
@@ -378,6 +381,7 @@ set(include_dirs wifi_manager
 set(requires driver
 			 esp_lcd
 			 esp_driver_uart
+			 esp_driver_jpeg
 			 esp_wifi
              esp_event
 			 esp_http_server
@@ -385,6 +389,7 @@ set(requires driver
 			 spiffs
 			 mqtt
 			 app_update
+			 lwip
              BSP
 )
 

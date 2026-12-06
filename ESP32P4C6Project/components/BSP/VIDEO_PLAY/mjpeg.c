@@ -47,8 +47,8 @@ static mjpeg_disp_ctx_t s_ctx = {
  * @param       dstride: 目标每行像素数
  * @retval      无
  */
-static void rgb565_scale_nn(const uint16_t *src, uint32_t sstride, uint32_t sw, uint32_t sh,
-                            uint16_t *dst, uint32_t dstride, uint32_t dw, uint32_t dh)
+void rgb565_scale_nn(const uint16_t *src, uint32_t sstride, uint32_t sw, uint32_t sh,
+                     uint16_t *dst, uint32_t dstride, uint32_t dw, uint32_t dh)
 {
     uint32_t xstep = (uint32_t)(((uint64_t)sw << 16) / dw);
     uint32_t ystep = (uint32_t)(((uint64_t)sh << 16) / dh);

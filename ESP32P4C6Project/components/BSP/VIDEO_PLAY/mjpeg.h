@@ -39,4 +39,17 @@ uint8_t mjpegdec_decode(uint8_t *inbuf, uint32_t inbuf_size, uint8_t *outbuf,
  */
 void mjpegdec_free(uint8_t *buf);
 
+/**
+ * @brief       RGB565 最近邻缩放(源/目标 stride 可不同)
+ * @param       src    : 源缓冲区
+ * @param       sstride: 源每行像素数
+ * @param       sw/sh  : 源宽高
+ * @param       dst    : 目标起始地址(已定位到目标区域左上角)
+ * @param       dstride: 目标每行像素数
+ * @param       dw/dh  : 目标宽高
+ * @retval      无
+ */
+void rgb565_scale_nn(const uint16_t *src, uint32_t sstride, uint32_t sw, uint32_t sh,
+                     uint16_t *dst, uint32_t dstride, uint32_t dw, uint32_t dh);
+
 #endif /* __MJPEG_H */

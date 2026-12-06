@@ -12,6 +12,7 @@
 #include "usb_disk_page.h"
 #include "recorder_page.h"
 #include "wifi_page.h"
+#include "remote_cam_page.h"
 #include "setting_page.h"
 #include "user_one_page.h"
 #include "page_manager.h"
@@ -163,6 +164,17 @@ static void home_init(view_t *self)
 
     view_bind_click(wifi_btn, "wifi", 0);
 
+    /* ==================== 远程摄像头页按钮 ==================== */
+    lv_obj_t *rcam_btn = lv_btn_create(object);
+    lv_obj_set_size(rcam_btn, 60, 60);
+    lv_obj_set_pos(rcam_btn, 130, 360);
+
+    lv_obj_t *rcam_label = lv_label_create(rcam_btn);
+    lv_label_set_text(rcam_label, "RCAM");
+    lv_obj_center(rcam_label);
+
+    view_bind_click(rcam_btn, "rcam", 0);
+
     /* ==================== 设置页按钮(测试Card组件) ==================== */
     lv_obj_t *setting_btn = lv_btn_create(object);
     lv_obj_set_size(setting_btn, 90, 44);
@@ -268,6 +280,10 @@ static void home_on_click(view_t *self, const char *click_id, intptr_t user_data
     else if (strcmp(click_id, "wifi") == 0)
     {
         manager_gopage(WIFI_PAGE_ID);
+    }
+    else if (strcmp(click_id, "rcam") == 0)
+    {
+        manager_gopage(REMOTE_CAM_PAGE_ID);
     }
     else if (strcmp(click_id, "set") == 0)
     {
