@@ -57,6 +57,19 @@ uint32_t camera_stream_frame_bytes(void);
  */
 const void *camera_stream_take_frame(void);
 
+/**
+ * @brief       每采集到一帧时回调(在采集任务上下文执行, 必须尽快返回)
+ * @param       rgb565: 帧缓冲(面板分辨率 RGB565); w/h: 尺寸
+ * @note        回调期间持有内部互斥锁, 不得阻塞; 传 NULL 取消并等待进行中的回调返回。
+ */
+typedef void (*camera_stream_frame_cb_t)(const void *rgb565, uint16_t w, uint16_t h);
+
+/**
+ * @brief       注册/取消帧回调
+ * @param       cb: NULL 表示取消
+ */
+void camera_stream_set_frame_cb(camera_stream_frame_cb_t cb);
+
 #ifdef __cplusplus
 }
 #endif

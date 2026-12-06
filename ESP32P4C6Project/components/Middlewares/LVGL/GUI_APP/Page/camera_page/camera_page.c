@@ -18,7 +18,10 @@
 #include "view_edge_back.h"
 #include "container_of.h"
 #include "camera_stream_service.h"
+#include "iot_tcp_cam_push_service.h"
 #include "lvgl.h"
+
+#include "esp_log.h"
 
 #include <string.h>
 
@@ -162,6 +165,12 @@ static bool cam_display_start(camera_page_ui_t *ui)
         ui->dsc.data_size = camera_stream_frame_bytes();
     }
 
+    /* 同步推流到服务器设备页; 失败不影响本地预览 */
+    if (!iot_tcp_cam_push_start())
+    {
+        ESP_LOGW("camera", "cam push start failed");
+    }
+
     if (ui->timer == NULL)
     {
         ui->timer = lv_timer_create(cam_frame_timer_cb, CAM_PAGE_TIMER_MS, NULL);
@@ -179,6 +188,8 @@ static void cam_display_stop(camera_page_ui_t *ui)
         ui->timer = NULL;
     }
 
+    /* 先停推流(注销帧回调), 再停采集, 避免回调访问已释放的资源 */
+    iot_tcp_cam_push_stop();
     camera_service_stop();
 }
 

@@ -1,10 +1,7 @@
 set(src_dirs    wifi_manager/wifi_manager.c
 				wifi_manager/websocket_server.c
 				wifi_manager/ap_wifi.c
-				iot/onenet_mqtt.c
-				iot/onenet_token.c
-				iot/onenet_dm.c
-				iot/onenet_ota.c
+				iot/iot_mqtt_led_service.c
 				# LVGL sources
 				# examples/porting (adapted to the BSP MIPI-DSI panel and GT9xxx touch)
 				LVGL/GUI/lvgl/examples/porting/lv_port_disp.c
@@ -316,7 +313,8 @@ set(src_dirs    wifi_manager/wifi_manager.c
 				LVGL/GUI_APP/Framework/Service/recorder_event_service.c
 				LVGL/GUI_APP/Framework/Service/wifi_event_service.c
 				LVGL/GUI_APP/Framework/Service/camera_stream_service.c
-				LVGL/GUI_APP/Framework/Service/remote_cam_service.c
+				iot/iot_tcp_cam_service.c
+				iot/iot_tcp_cam_push_service.c
 				LVGL/GUI_APP/Framework/Service/video_event_service.c
 				LVGL/GUI_APP/Framework/shell_core.c
 				LVGL/GUI_APP/Framework/command.c

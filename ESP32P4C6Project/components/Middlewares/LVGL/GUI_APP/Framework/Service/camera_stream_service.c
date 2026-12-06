@@ -12,6 +12,7 @@
 #include "mipi_cam.h"
 
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 
 #include "esp_heap_caps.h"
@@ -32,6 +33,9 @@ static TaskHandle_t s_task;             /* 采集任务句柄, 退出后置NULL 
 static volatile bool s_running;         /* 采集任务运行标志 */
 static volatile int s_ready = -1;       /* 采集任务刚写完的缓冲下标(-1=无新帧) */
 static volatile int s_disp;             /* 当前显示中的缓冲下标 */
+
+static camera_stream_frame_cb_t s_frame_cb;  /* 每帧回调(可空) */
+static SemaphoreHandle_t s_cb_lock;          /* 保护回调指针 + 回调执行 */
 
 /**
  * @brief       分配双缓冲(只在首次进入时分配, 之后复用)
@@ -104,6 +108,17 @@ static void capture_task(void *arg)
             s_ready = idx;
             fails = 0;
             err_reported = false;
+
+            /* 持锁回调: 让 set_frame_cb(NULL) 能等到进行中的回调返回 */
+            if (s_cb_lock != NULL && xSemaphoreTake(s_cb_lock, portMAX_DELAY) == pdTRUE)
+            {
+                camera_stream_frame_cb_t cb = s_frame_cb;
+                if (cb != NULL)
+                {
+                    cb(s_buf[idx], s_w, s_h);
+                }
+                xSemaphoreGive(s_cb_lock);
+            }
         }
         else
         {
@@ -134,6 +149,16 @@ bool camera_service_start(void)
     {
         ESP_LOGE(TAG, "camera not ready");
         return false;
+    }
+
+    if (s_cb_lock == NULL)
+    {
+        s_cb_lock = xSemaphoreCreateMutex();
+        if (s_cb_lock == NULL)
+        {
+            ESP_LOGE(TAG, "create callback mutex failed");
+            return false;
+        }
     }
 
     if (mipi_cam_frame_begin() != ESP_OK)
@@ -209,4 +234,18 @@ bool camera_stream_frame_size(uint16_t *w, uint16_t *h)
 uint32_t camera_stream_frame_bytes(void)
 {
     return s_data_size;
+}
+
+void camera_stream_set_frame_cb(camera_stream_frame_cb_t cb)
+{
+    if (s_cb_lock == NULL)
+    {
+        s_frame_cb = cb;
+        return;
+    }
+
+    /* 持锁替换回调: 若采集任务正在执行旧回调, 这里会等它返回 */
+    xSemaphoreTake(s_cb_lock, portMAX_DELAY);
+    s_frame_cb = cb;
+    xSemaphoreGive(s_cb_lock);
 }

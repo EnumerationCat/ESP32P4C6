@@ -2,7 +2,7 @@
  * @file remote_cam_page.c
  * @brief 远程摄像头页: 显示服务器转发来的 ESP32-CAM 视频, 边缘滑动返回
  *
- * 与 camera_page 相同的结构: 接收/解码在 Framework/Service/remote_cam_service,
+ * 与 camera_page 相同的结构: 接收/解码在 iot/iot_tcp_cam_service,
  * 本页只负责把最新帧交给 lv_img 并显示连接状态。
  */
 
@@ -12,7 +12,7 @@
 #include "page_manager.h"
 #include "view.h"
 #include "container_of.h"
-#include "remote_cam_service.h"
+#include "iot_tcp_cam_service.h"
 #include "lcd.h"
 #include "lvgl.h"
 
@@ -31,7 +31,7 @@ typedef struct
     lv_img_dsc_t dsc;               /* 指向当前显示缓冲的图像描述符 */
     lv_timer_t *timer;              /* 新帧轮询定时器(LVGL任务) */
     bool src_set;                   /* 是否已把 dsc 设置给 lv_img(首帧后才设置) */
-    rcam_state_t shown_state;       /* 状态文字当前对应的状态 */
+    iot_tcp_cam_state_t shown_state; /* 状态文字当前对应的状态 */
 } remote_cam_page_ui_t;
 
 /**********************
@@ -48,7 +48,7 @@ static void rcam_page_on_click(view_t *self, const char *click_id, intptr_t user
 static void rcam_frame_timer_cb(lv_timer_t *timer);
 static bool rcam_display_start(remote_cam_page_ui_t *ui);
 static void rcam_display_stop(remote_cam_page_ui_t *ui);
-static const char *rcam_state_text(rcam_state_t state);
+static const char *rcam_state_text(iot_tcp_cam_state_t state);
 
 static remote_cam_page_ui_t s_ui =
 {
@@ -71,7 +71,7 @@ static remote_cam_page_ui_t s_ui =
         .data_size = 0,
         .data = NULL,
     },
-    .shown_state = RCAM_OFF,
+    .shown_state = IOT_TCP_CAM_OFF,
 };
 
 /* 由基类指针还原派生视图 */
@@ -84,14 +84,14 @@ static inline remote_cam_page_ui_t *rcam_ui(view_t *self)
  *   显示
  **********************/
 
-static const char *rcam_state_text(rcam_state_t state)
+static const char *rcam_state_text(iot_tcp_cam_state_t state)
 {
     switch (state)
     {
-    case RCAM_STREAMING:  return "Connected";
-    case RCAM_NO_SIGNAL:  return "Camera offline";
-    case RCAM_ERROR:      return "Connection failed";
-    case RCAM_CONNECTING:
+    case IOT_TCP_CAM_STREAMING:  return "Connected";
+    case IOT_TCP_CAM_NO_SIGNAL:  return "Camera offline";
+    case IOT_TCP_CAM_ERROR:      return "Connection failed";
+    case IOT_TCP_CAM_CONNECTING:
     default:              return "Connecting...";
     }
 }
@@ -100,7 +100,7 @@ static const char *rcam_state_text(rcam_state_t state)
 static void rcam_frame_timer_cb(lv_timer_t *timer)
 {
     const void *frame;
-    rcam_state_t state;
+    iot_tcp_cam_state_t state;
 
     (void)timer;
 
@@ -108,7 +108,7 @@ static void rcam_frame_timer_cb(lv_timer_t *timer)
         return;
     }
 
-    state = remote_cam_state();
+    state = iot_tcp_cam_state();
     if (state != s_ui.shown_state && s_ui.status != NULL) {
         s_ui.shown_state = state;
         lv_label_set_text(s_ui.status, rcam_state_text(state));
@@ -118,7 +118,7 @@ static void rcam_frame_timer_cb(lv_timer_t *timer)
         return;
     }
 
-    frame = remote_cam_take_frame();
+    frame = iot_tcp_cam_take_frame();
     if (frame == NULL) {
         return;
     }
@@ -142,7 +142,7 @@ static bool rcam_display_start(remote_cam_page_ui_t *ui)
     uint32_t w;
     uint32_t h;
 
-    if (!remote_cam_start()) {
+    if (!iot_tcp_cam_start()) {
         return false;
     }
 
@@ -167,7 +167,7 @@ static void rcam_display_stop(remote_cam_page_ui_t *ui)
         ui->timer = NULL;
     }
 
-    remote_cam_stop();
+    iot_tcp_cam_stop();
 }
 
 /**********************
@@ -194,7 +194,7 @@ static void rcam_page_create(view_t *self)
 
     /* 连接状态: 左上角 */
     ui->status = lv_label_create(ui->screen);
-    lv_label_set_text(ui->status, rcam_state_text(RCAM_CONNECTING));
+    lv_label_set_text(ui->status, rcam_state_text(IOT_TCP_CAM_CONNECTING));
     lv_obj_set_style_text_color(ui->status, lv_color_white(), LV_PART_MAIN);
     lv_obj_align(ui->status, LV_ALIGN_TOP_LEFT, 8, 6);
 }
@@ -219,7 +219,7 @@ static void rcam_page_destroy(view_t *self)
     ui->status = NULL;
     ui->dsc.data = NULL;
     ui->src_set  = false;
-    ui->shown_state = RCAM_OFF;
+    ui->shown_state = IOT_TCP_CAM_OFF;
 }
 
 /**********************

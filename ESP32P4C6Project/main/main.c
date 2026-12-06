@@ -13,6 +13,7 @@
 #include "page_init.h"
 #include "camera_page.h"
 #include "mipi_cam.h"
+#include "iot_mqtt_led_service.h"
 #include <stdio.h>
 #include <stdbool.h>
 #include <string.h>
@@ -98,6 +99,9 @@ void app_main(void)
 
     /* 摄像头只做初始化, 点击界面上的相机按钮后再开始全屏预览 */
     user_home_page_set_camera_cb(camera_btn_handler);
+
+    /* 连接自建服务器 MQTT(内部等 WiFi 就绪后启动, 断线自动重连) */
+    iot_mqtt_led_start();
 
     /* 主任务栈只有3584字节, LVGL放到独立任务中运行 */
     xTaskCreate(lvgl_task, "lvgl", 8 * 1024, NULL, 4, NULL);
