@@ -11,7 +11,7 @@ set(src_dirs
 				 Page/camera_page/camera_page.c
 				 Page/remote_cam_page/remote_cam_page.c
 				 Page/setting_page/setting_page.c
-				 Comp/card.c
+				 UIComp/card.c
 				 Framework/POPUP/popup_notice.c
 				 Framework/POPUP/popup_confirm.c
 				 Framework/POPUP/popup_toast.c
@@ -58,7 +58,7 @@ set(include_dirs
 				 Page/camera_page
 				 Page/remote_cam_page
 				 Page/setting_page
-				 Comp
+				 UIComp
 )
 
 set(requires driver
