@@ -5,3 +5,12 @@ phy_init,data,phy,0x17000,0x1000,
 factory,app,factory,0x20000,0x5E0000,
 vfs,data,fat,0x600000,0x800000,
 storage,data,spiffs,0xE00000,0x200000,
+
+# ==================== 分区说明 ====================
+# 名称       地址范围                 大小      说明
+# nvs       0x011000 - 0x016FFF      24 KiB    NVS 键值存储(WiFi 凭据、MQTT/用户配置等)
+# phy_init  0x017000 - 0x017FFF       4 KiB    射频 PHY 校准数据
+# factory   0x020000 - 0x5FFFFF    6016 KiB   应用固件(factory 分区, 无 OTA)
+# vfs       0x600000 - 0xDFFFFF       8 MiB    FAT 分区, 由 flash_fat 挂载为 /Factory(LVGL C: 盘),
+#                                              挂载失败会自动格式化
+# storage   0xE00000 - 0xFFFFFF       2 MiB    SPIFFS 分区, 当前代码未引用, 预留

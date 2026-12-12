@@ -1,5 +1,5 @@
 /**
- * @file iot_tcp_cam_service.c
+ * @file iot_tcp_cam_pull_service.c
  * @brief IoT TCP 摄像头接收服务实现
  *
  * 任务流程: 等 WiFi -> 连接服务器订阅端口 -> AUTH -> 收 [4B len][JPEG] ->
@@ -7,7 +7,7 @@
  * 显示端(LVGL 任务)通过 ready/disp 双缓冲取帧, 与 camera_stream_service 相同。
  */
 
-#include "iot_tcp_cam_service.h"
+#include "iot_tcp_cam_pull_service.h"
 
 #include "wifi_manager.h"
 #include "lcd.h"
@@ -34,13 +34,13 @@
 
 static const char *TAG = "rcam";
 
-#define IOT_TCP_CAM_TASK_STACK           8192
-#define IOT_TCP_CAM_TASK_PRIO            5
-#define IOT_TCP_CAM_RETRY_MS             3000    /* 连接失败后的重试间隔 */
-#define IOT_TCP_CAM_CONNECT_TIMEOUT_MS   3000    /* TCP connect 超时 */
-#define IOT_TCP_CAM_RECV_TIMEOUT_MS      4000    /* 收帧超时(心跳间隔 2s) */
-#define IOT_TCP_CAM_NO_SIGNAL_MS         3000    /* 收到心跳但这么久没有帧 -> 摄像头离线 */
-#define IOT_TCP_CAM_FRAME_MAX            (512 * 1024)
+#define IOT_TCP_CAM_PULL_TASK_STACK           8192
+#define IOT_TCP_CAM_PULL_TASK_PRIO            5
+#define IOT_TCP_CAM_PULL_RETRY_MS             3000    /* 连接失败后的重试间隔 */
+#define IOT_TCP_CAM_PULL_CONNECT_TIMEOUT_MS   3000    /* TCP connect 超时 */
+#define IOT_TCP_CAM_PULL_RECV_TIMEOUT_MS      4000    /* 收帧超时(心跳间隔 2s) */
+#define IOT_TCP_CAM_PULL_NO_SIGNAL_MS         3000    /* 收到心跳但这么久没有帧 -> 摄像头离线 */
+#define IOT_TCP_CAM_PULL_FRAME_MAX            (512 * 1024)
 
 /**
  * @brief       远程摄像头服务运行时上下文
@@ -59,7 +59,7 @@ typedef struct {
     SemaphoreHandle_t     wake_sem; /* 打断任务中的等待, 退出时立即唤醒 */
     volatile bool         running;  /* 任务运行标志 */
     volatile int          sock;     /* 当前 socket, 供停止时 shutdown */
-    volatile iot_tcp_cam_state_t state;
+    volatile iot_tcp_cam_pull_state_t state;
 
     volatile int ready;         /* 任务刚写完的缓冲下标(-1=无新帧) */
     volatile int disp;          /* 当前显示中的缓冲下标 */
@@ -73,7 +73,7 @@ typedef struct {
 
 static rcam_ctx_t s_cam = {
     .sock  = -1,
-    .state = IOT_TCP_CAM_OFF,
+    .state = IOT_TCP_CAM_PULL_OFF,
     .ready = -1,
 };
 
@@ -271,8 +271,8 @@ static int itcam_connect(void)
     struct sockaddr_in sa;
     memset(&sa, 0, sizeof(sa));
     sa.sin_family = AF_INET;
-    sa.sin_port   = htons(IOT_TCP_CAM_SERVER_PORT);
-    sa.sin_addr.s_addr = inet_addr(IOT_TCP_CAM_SERVER_IP);
+    sa.sin_port   = htons(IOT_TCP_CAM_PULL_SERVER_PORT);
+    sa.sin_addr.s_addr = inet_addr(IOT_TCP_CAM_PULL_SERVER_IP);
 
     if (connect(fd, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
         if (errno != EINPROGRESS) {
@@ -282,8 +282,8 @@ static int itcam_connect(void)
         fd_set wf;
         fd_set ef;
         struct timeval tv = {
-            .tv_sec  = IOT_TCP_CAM_CONNECT_TIMEOUT_MS / 1000,
-            .tv_usec = (IOT_TCP_CAM_CONNECT_TIMEOUT_MS % 1000) * 1000,
+            .tv_sec  = IOT_TCP_CAM_PULL_CONNECT_TIMEOUT_MS / 1000,
+            .tv_usec = (IOT_TCP_CAM_PULL_CONNECT_TIMEOUT_MS % 1000) * 1000,
         };
         FD_ZERO(&wf);
         FD_SET(fd, &wf);
@@ -304,13 +304,13 @@ static int itcam_connect(void)
     fcntl(fd, F_SETFL, flags);      /* 恢复阻塞 */
 
     struct timeval rcv = {
-        .tv_sec  = IOT_TCP_CAM_RECV_TIMEOUT_MS / 1000,
+        .tv_sec  = IOT_TCP_CAM_PULL_RECV_TIMEOUT_MS / 1000,
         .tv_usec = 0,
     };
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &rcv, sizeof(rcv));
 
     char auth[64];
-    int n = snprintf(auth, sizeof(auth), "AUTH %s\n", IOT_TCP_CAM_TOKEN);
+    int n = snprintf(auth, sizeof(auth), "AUTH %s\n", IOT_TCP_CAM_PULL_TOKEN);
     if (n <= 0 || (size_t)n >= sizeof(auth) ||
         !send_all(fd, (const uint8_t *)auth, (size_t)n)) {
         goto fail;
@@ -341,7 +341,7 @@ fail:
     return -1;
 }
 
-/* 可被 iot_tcp_cam_stop() 立即唤醒的等待, 避免退出页面时卡在长延时里 */
+/* 可被 iot_tcp_cam_pull_stop() 立即唤醒的等待, 避免退出页面时卡在长延时里 */
 static void rcam_delay(uint32_t ms)
 {
     if (s_cam.wake_sem != NULL) {
@@ -354,7 +354,7 @@ static void rcam_delay(uint32_t ms)
 /**
  * @brief       接收任务: 自带动线重连
  */
-static void iot_tcp_cam_task(void *arg)
+static void iot_tcp_cam_pull_task(void *arg)
 {
     uint8_t hdr[4];
     int64_t last_frame_ms = 0;
@@ -363,18 +363,18 @@ static void iot_tcp_cam_task(void *arg)
 
     while (s_cam.running) {
         if (!wifi_manager_is_connect()) {
-            s_cam.state = IOT_TCP_CAM_CONNECTING;
-            rcam_delay(IOT_TCP_CAM_RETRY_MS);
+            s_cam.state = IOT_TCP_CAM_PULL_CONNECTING;
+            rcam_delay(IOT_TCP_CAM_PULL_RETRY_MS);
             continue;
         }
 
-        s_cam.state = IOT_TCP_CAM_CONNECTING;
+        s_cam.state = IOT_TCP_CAM_PULL_CONNECTING;
         int fd = itcam_connect();
         if (fd < 0) {
             if (s_cam.running) {
                 ESP_LOGW(TAG, "connect/auth failed");
-                s_cam.state = IOT_TCP_CAM_ERROR;
-                rcam_delay(IOT_TCP_CAM_RETRY_MS);
+                s_cam.state = IOT_TCP_CAM_PULL_ERROR;
+                rcam_delay(IOT_TCP_CAM_PULL_RETRY_MS);
             }
             continue;
         }
@@ -391,12 +391,12 @@ static void iot_tcp_cam_task(void *arg)
                          ((uint32_t)hdr[2] << 8) | (uint32_t)hdr[3];
             if (n == 0) {
                 /* 心跳: 服务器在线, 但摄像头可能没推流 */
-                if (esp_timer_get_time() / 1000 - last_frame_ms > IOT_TCP_CAM_NO_SIGNAL_MS) {
-                    s_cam.state = IOT_TCP_CAM_NO_SIGNAL;
+                if (esp_timer_get_time() / 1000 - last_frame_ms > IOT_TCP_CAM_PULL_NO_SIGNAL_MS) {
+                    s_cam.state = IOT_TCP_CAM_PULL_NO_SIGNAL;
                 }
                 continue;
             }
-            if (n > IOT_TCP_CAM_FRAME_MAX) {
+            if (n > IOT_TCP_CAM_PULL_FRAME_MAX) {
                 ESP_LOGW(TAG, "frame too large (%u), reconnect", (unsigned)n);
                 break;
             }
@@ -405,7 +405,7 @@ static void iot_tcp_cam_task(void *arg)
             }
 
             last_frame_ms = esp_timer_get_time() / 1000;
-            s_cam.state = IOT_TCP_CAM_STREAMING;
+            s_cam.state = IOT_TCP_CAM_PULL_STREAMING;
             publish_frame(s_cam.rx, n);
         }
 
@@ -413,9 +413,9 @@ static void iot_tcp_cam_task(void *arg)
         s_cam.sock = -1;
 
         if (s_cam.running) {
-            ESP_LOGW(TAG, "disconnected, retry in %d ms", IOT_TCP_CAM_RETRY_MS);
-            s_cam.state = IOT_TCP_CAM_ERROR;
-            rcam_delay(IOT_TCP_CAM_RETRY_MS);
+            ESP_LOGW(TAG, "disconnected, retry in %d ms", IOT_TCP_CAM_PULL_RETRY_MS);
+            s_cam.state = IOT_TCP_CAM_PULL_ERROR;
+            rcam_delay(IOT_TCP_CAM_PULL_RETRY_MS);
         }
     }
 
@@ -430,12 +430,12 @@ static void iot_tcp_cam_task(void *arg)
     }
 
     s_cam.sock = -1;
-    s_cam.state = IOT_TCP_CAM_OFF;
+    s_cam.state = IOT_TCP_CAM_PULL_OFF;
     s_cam.task = NULL;
     vTaskDelete(NULL);
 }
 
-bool iot_tcp_cam_start(void)
+bool iot_tcp_cam_pull_start(void)
 {
     if (s_cam.task != NULL) {
         return true;
@@ -471,7 +471,7 @@ bool iot_tcp_cam_start(void)
     }
 
     if (s_cam.rx == NULL) {
-        s_cam.rx = heap_caps_malloc(IOT_TCP_CAM_FRAME_MAX, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        s_cam.rx = heap_caps_malloc(IOT_TCP_CAM_PULL_FRAME_MAX, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
         if (s_cam.rx == NULL) {
             ESP_LOGE(TAG, "alloc rx buffer failed");
             return false;
@@ -480,24 +480,24 @@ bool iot_tcp_cam_start(void)
 
     s_cam.ready = -1;
     s_cam.disp  = 0;
-    s_cam.state = IOT_TCP_CAM_CONNECTING;
+    s_cam.state = IOT_TCP_CAM_PULL_CONNECTING;
     s_cam.running = true;
 
-    if (xTaskCreatePinnedToCore(iot_tcp_cam_task, "rcam", IOT_TCP_CAM_TASK_STACK,
-                                NULL, IOT_TCP_CAM_TASK_PRIO, &s_cam.task, 0) != pdPASS) {
+    if (xTaskCreatePinnedToCore(iot_tcp_cam_pull_task, "rcam", IOT_TCP_CAM_PULL_TASK_STACK,
+                                NULL, IOT_TCP_CAM_PULL_TASK_PRIO, &s_cam.task, 0) != pdPASS) {
         ESP_LOGE(TAG, "create task failed");
         s_cam.running = false;
-        s_cam.state = IOT_TCP_CAM_OFF;
+        s_cam.state = IOT_TCP_CAM_PULL_OFF;
         return false;
     }
 
     return true;
 }
 
-void iot_tcp_cam_stop(void)
+void iot_tcp_cam_pull_stop(void)
 {
     if (s_cam.task == NULL) {
-        s_cam.state = IOT_TCP_CAM_OFF;
+        s_cam.state = IOT_TCP_CAM_PULL_OFF;
         return;
     }
 
@@ -515,10 +515,10 @@ void iot_tcp_cam_stop(void)
         vTaskDelay(pdMS_TO_TICKS(10));
     }
 
-    s_cam.state = IOT_TCP_CAM_OFF;
+    s_cam.state = IOT_TCP_CAM_PULL_OFF;
 }
 
-const void *iot_tcp_cam_take_frame(void)
+const void *iot_tcp_cam_pull_take_frame(void)
 {
     int idx = s_cam.ready;
 
@@ -533,7 +533,7 @@ const void *iot_tcp_cam_take_frame(void)
     return s_cam.buf[idx];
 }
 
-iot_tcp_cam_state_t iot_tcp_cam_state(void)
+iot_tcp_cam_pull_state_t iot_tcp_cam_pull_state(void)
 {
     return s_cam.state;
 }

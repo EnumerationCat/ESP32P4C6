@@ -23,11 +23,6 @@ extern "C" {
 #define USER_HOME_PAGE_ID   1       /* 页面ID(page_manager注册表主键) */
 
 /**********************
- *      TYPEDEFS
- **********************/
-typedef void (*user_home_page_camera_cb_t)(void);
-
-/**********************
  * GLOBAL PROTOTYPES
  **********************/
 
@@ -38,13 +33,6 @@ typedef void (*user_home_page_camera_cb_t)(void);
  * @retval      无
  */
 void user_home_page_init(void);
-
-/**
- * @brief       注册相机按钮回调
- * @param       cb: 回调函数
- * @retval      无
- */
-void user_home_page_set_camera_cb(user_home_page_camera_cb_t cb);
 
 #ifdef __cplusplus
 } /* extern "C" */

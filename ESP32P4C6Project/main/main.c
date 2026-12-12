@@ -11,23 +11,11 @@
 #include "videoplay.h"
 #include "page_manager.h"
 #include "page_init.h"
-#include "camera_page.h"
 #include "mipi_cam.h"
 #include "iot_mqtt_led_service.h"
 #include <stdio.h>
 #include <stdbool.h>
 #include <string.h>
-
-/**
- * @brief       相机按钮回调(用户界面无返回值)
- * @note        进入相机页: 画面由 camera_page 通过 lv_img 显示, 可叠加返回按钮
- * @param       无
- * @retval      无
- */
-static void camera_btn_handler(void)
-{
-    manager_gopage(CAMERA_PAGE_ID);
-}
 
 /**
  * @brief       LVGL任务
@@ -96,9 +84,6 @@ void app_main(void)
     /* 板级硬件按依赖顺序初始化: SD/FAT 挂载、LED、LCD、触摸、USB鼠标、摄像头、音频;
      * 单项失败只警告, 不阻塞其它功能 */
     hardware_init_all();
-
-    /* 摄像头只做初始化, 点击界面上的相机按钮后再开始全屏预览 */
-    user_home_page_set_camera_cb(camera_btn_handler);
 
     /* 连接自建服务器 MQTT(内部等 WiFi 就绪后启动, 断线自动重连) */
     iot_mqtt_led_start();

@@ -7,6 +7,7 @@
  */
 
 #include "user_home_page.h"
+#include "camera_page.h"
 #include "shell_page.h"
 #include "video_page.h"
 #include "usb_disk_page.h"
@@ -62,8 +63,6 @@ static user_home_page_ui_t s_ui =
         .on_click  = home_on_click,
     },
 };
-
-static user_home_page_camera_cb_t s_camera_cb = NULL;
 
 /**********************
  *   LVGL 控件操作
@@ -256,10 +255,7 @@ static void home_on_click(view_t *self, const char *click_id, intptr_t user_data
 
     if (strcmp(click_id, "cam") == 0)
     {
-        if (s_camera_cb != NULL)
-        {
-            s_camera_cb();          /* 进入摄像头页 */
-        }
+        manager_gopage(CAMERA_PAGE_ID);
     }
     else if (strcmp(click_id, "shell") == 0)
     {
@@ -299,9 +295,4 @@ void user_home_page_init(void)
 {
     page_manager_init();
     page_register(&s_ui.base);
-}
-
-void user_home_page_set_camera_cb(user_home_page_camera_cb_t cb)
-{
-    s_camera_cb = cb;
 }
