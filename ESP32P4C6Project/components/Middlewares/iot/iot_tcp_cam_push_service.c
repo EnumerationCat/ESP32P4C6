@@ -7,13 +7,13 @@
  *    只做节流 + memcpy + give 信号量, 未连接或上一帧未编码完则直接丢弃。
  *  - 推送任务: 等 WiFi -> connect -> AUTH -> 循环编码并发送 [4B len][JPEG];
  *    出错则关闭连接, 3s 后重连。
- *  - 停止时先注销帧回调(等进行中的回调返回), 再 shutdown 让任务收尾;
+ *  - 帧回调由 App 层注册到 camera_stream_service(调用 iot_tcp_cam_push_on_frame),
+ *    本组件不直接依赖 App 的头文件; 停止时由 App 先注销回调, 再调用 stop(),
  *    编码器与缓冲在任务退出时释放。
  */
 
 #include "iot_tcp_cam_push_service.h"
 
-#include "camera_stream_service.h"
 #include "wifi_manager.h"
 #include "mipi_cam.h"
 
@@ -103,9 +103,10 @@ static void push_delay(uint32_t ms)
 }
 
 /**
- * @brief       帧回调: 采集任务上下文, 必须尽快返回
+ * @brief       帧回调: 由 App 层注册给 camera_stream_service, 采集任务上下文, 必须尽快返回
+ * @note        签名与 camera_stream_frame_cb_t 一致; Middlewares 不直接依赖 App 的头文件
  */
-static void push_frame_cb(const void *rgb565, uint16_t w, uint16_t h)
+void iot_tcp_cam_push_on_frame(const void *rgb565, uint16_t w, uint16_t h)
 {
     if (!s_push.running || !s_push.connected ||
         s_push.in_buf == NULL || w != s_push.w || h != s_push.h) {
@@ -425,7 +426,6 @@ bool iot_tcp_cam_push_start(void)
         goto fail;
     }
 
-    camera_stream_set_frame_cb(push_frame_cb);
     ESP_LOGI(TAG, "push started %ux%u @%dfps q%d", w, h, IOT_CAM_PUSH_FPS, IOT_CAM_PUSH_QUALITY);
     return true;
 
@@ -454,8 +454,7 @@ void iot_tcp_cam_push_stop(void)
         return;
     }
 
-    /* 先注销回调(会等进行中的回调返回), 采集任务就不会再碰输入缓冲 */
-    camera_stream_set_frame_cb(NULL);
+    /* 调用方需先注销帧回调(会等进行中的回调返回), 这里不再直接依赖 App 侧接口 */
 
     s_push.running = false;
     s_push.connected = false;

@@ -10,7 +10,8 @@
  *   客户端: "AUTH <token>\n" -> 服务端回 "OK\n" -> 循环发帧。
  *   网关把帧转成 MJPEG, 网页经 nginx /p4cam 显示在设备页。
  *
- * 只在相机页打开期间由页面启动; 停止时先注销帧回调, 再停任务。
+ * 只在相机页打开期间由页面启动; 启动后 App 层需把 iot_tcp_cam_push_on_frame
+ * 注册为 camera_stream_service 的帧回调; 停止时先注销回调, 再调用 stop()。
  */
 
 #ifndef __IOT_TCP_CAM_PUSH_SERVICE_H
@@ -34,7 +35,16 @@ bool iot_tcp_cam_push_start(void);
 
 /**
  * @brief       停止推流(阻塞到任务收尾; 编码器与缓冲在任务退出时释放)
+ * @note        调用前请先 camera_stream_set_frame_cb(NULL) 注销回调
  */
 void iot_tcp_cam_push_stop(void);
+
+/**
+ * @brief       帧回调: 启动成功后由 App 注册给 camera_stream_service
+ * @note        签名与 camera_stream_frame_cb_t 一致
+ * @param       rgb565: 采集任务的一帧 RGB565
+ * @param       w/h: 帧宽高
+ */
+void iot_tcp_cam_push_on_frame(const void *rgb565, uint16_t w, uint16_t h);
 
 #endif /* __IOT_TCP_CAM_PUSH_SERVICE_H */

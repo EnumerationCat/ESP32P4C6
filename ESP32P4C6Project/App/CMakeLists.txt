@@ -1,66 +1,4 @@
 set(src_dirs
-				 demos/stress/lv_demo_stress.c
-				 demos/widgets/lv_demo_widgets.c
-				 demos/widgets/assets/img_clothes.c
-				 demos/widgets/assets/img_demo_widgets_avatar.c
-				 demos/widgets/assets/img_lvgl_logo.c
-				 demos/music/lv_demo_music.c
-				 demos/music/lv_demo_music_list.c
-				 demos/music/lv_demo_music_main.c
-				 demos/music/assets/img_lv_demo_music_btn_corner_large.c
-				 demos/music/assets/img_lv_demo_music_btn_list_pause.c
-				 demos/music/assets/img_lv_demo_music_btn_list_pause_large.c
-				 demos/music/assets/img_lv_demo_music_btn_list_play.c
-				 demos/music/assets/img_lv_demo_music_btn_list_play_large.c
-				 demos/music/assets/img_lv_demo_music_btn_loop.c
-				 demos/music/assets/img_lv_demo_music_btn_loop_large.c
-				 demos/music/assets/img_lv_demo_music_btn_next.c
-				 demos/music/assets/img_lv_demo_music_btn_next_large.c
-				 demos/music/assets/img_lv_demo_music_btn_pause.c
-				 demos/music/assets/img_lv_demo_music_btn_pause_large.c
-				 demos/music/assets/img_lv_demo_music_btn_play.c
-				 demos/music/assets/img_lv_demo_music_btn_play_large.c
-				 demos/music/assets/img_lv_demo_music_btn_prev.c
-				 demos/music/assets/img_lv_demo_music_btn_prev_large.c
-				 demos/music/assets/img_lv_demo_music_btn_rnd.c
-				 demos/music/assets/img_lv_demo_music_btn_rnd_large.c
-				 demos/music/assets/img_lv_demo_music_corner_left.c
-				 demos/music/assets/img_lv_demo_music_corner_left_large.c
-				 demos/music/assets/img_lv_demo_music_corner_right.c
-				 demos/music/assets/img_lv_demo_music_corner_right_large.c
-				 demos/music/assets/img_lv_demo_music_cover_1.c
-				 demos/music/assets/img_lv_demo_music_cover_1_large.c
-				 demos/music/assets/img_lv_demo_music_cover_2.c
-				 demos/music/assets/img_lv_demo_music_cover_2_large.c
-				 demos/music/assets/img_lv_demo_music_cover_3.c
-				 demos/music/assets/img_lv_demo_music_cover_3_large.c
-				 demos/music/assets/img_lv_demo_music_icon_1.c
-				 demos/music/assets/img_lv_demo_music_icon_1_large.c
-				 demos/music/assets/img_lv_demo_music_icon_2.c
-				 demos/music/assets/img_lv_demo_music_icon_2_large.c
-				 demos/music/assets/img_lv_demo_music_icon_3.c
-				 demos/music/assets/img_lv_demo_music_icon_3_large.c
-				 demos/music/assets/img_lv_demo_music_icon_4.c
-				 demos/music/assets/img_lv_demo_music_icon_4_large.c
-				 demos/music/assets/img_lv_demo_music_list_border.c
-				 demos/music/assets/img_lv_demo_music_list_border_large.c
-				 demos/music/assets/img_lv_demo_music_logo.c
-				 demos/music/assets/img_lv_demo_music_slider_knob.c
-				 demos/music/assets/img_lv_demo_music_slider_knob_large.c
-				 demos/music/assets/img_lv_demo_music_wave_bottom.c
-				 demos/music/assets/img_lv_demo_music_wave_bottom_large.c
-				 demos/music/assets/img_lv_demo_music_wave_top.c
-				 demos/music/assets/img_lv_demo_music_wave_top_large.c
-				 demos/keypad_encoder/lv_demo_keypad_encoder.c
-				 demos/benchmark/lv_demo_benchmark.c
-				 demos/benchmark/assets/img_benchmark_cogwheel_alpha16.c
-				 demos/benchmark/assets/img_benchmark_cogwheel_argb.c
-				 demos/benchmark/assets/img_benchmark_cogwheel_chroma_keyed.c
-				 demos/benchmark/assets/img_benchmark_cogwheel_indexed16.c
-				 demos/benchmark/assets/img_benchmark_cogwheel_rgb.c
-				 demos/benchmark/assets/lv_font_bechmark_montserrat_12_compr_az.c.c
-				 demos/benchmark/assets/lv_font_bechmark_montserrat_16_compr_az.c.c
-				 demos/benchmark/assets/lv_font_bechmark_montserrat_28_compr_az.c.c
 				 Page/user_home_page/user_home_page.c
 				 Page/user_one_page/user_one_page.c
 				 Page/negative_page/negative_page.c
@@ -100,14 +38,6 @@ set(src_dirs
 )
 
 set(include_dirs
-				 demos
-				 demos/stress
-				 demos/widgets
-				 demos/widgets/assets
-				 demos/music
-				 demos/music/assets
-				 demos/keypad_encoder
-				 demos/benchmark
 				 Framework
 				 Framework/Model
 				 Framework/View

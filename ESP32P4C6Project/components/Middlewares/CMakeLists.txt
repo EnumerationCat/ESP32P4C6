@@ -204,13 +204,73 @@ set(src_dirs    wifi_manager/wifi_manager.c
 
 				iot/iot_tcp_cam_pull_service.c
 				iot/iot_tcp_cam_push_service.c
+				lvgl/demos/stress/lv_demo_stress.c
+				lvgl/demos/widgets/lv_demo_widgets.c
+				lvgl/demos/widgets/assets/img_clothes.c
+				lvgl/demos/widgets/assets/img_demo_widgets_avatar.c
+				lvgl/demos/widgets/assets/img_lvgl_logo.c
+				lvgl/demos/music/lv_demo_music.c
+				lvgl/demos/music/lv_demo_music_list.c
+				lvgl/demos/music/lv_demo_music_main.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_corner_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_list_pause.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_list_pause_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_list_play.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_list_play_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_loop.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_loop_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_next.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_next_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_pause.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_pause_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_play.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_play_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_prev.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_prev_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_rnd.c
+				lvgl/demos/music/assets/img_lv_demo_music_btn_rnd_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_corner_left.c
+				lvgl/demos/music/assets/img_lv_demo_music_corner_left_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_corner_right.c
+				lvgl/demos/music/assets/img_lv_demo_music_corner_right_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_cover_1.c
+				lvgl/demos/music/assets/img_lv_demo_music_cover_1_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_cover_2.c
+				lvgl/demos/music/assets/img_lv_demo_music_cover_2_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_cover_3.c
+				lvgl/demos/music/assets/img_lv_demo_music_cover_3_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_icon_1.c
+				lvgl/demos/music/assets/img_lv_demo_music_icon_1_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_icon_2.c
+				lvgl/demos/music/assets/img_lv_demo_music_icon_2_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_icon_3.c
+				lvgl/demos/music/assets/img_lv_demo_music_icon_3_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_icon_4.c
+				lvgl/demos/music/assets/img_lv_demo_music_icon_4_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_list_border.c
+				lvgl/demos/music/assets/img_lv_demo_music_list_border_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_logo.c
+				lvgl/demos/music/assets/img_lv_demo_music_slider_knob.c
+				lvgl/demos/music/assets/img_lv_demo_music_slider_knob_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_wave_bottom.c
+				lvgl/demos/music/assets/img_lv_demo_music_wave_bottom_large.c
+				lvgl/demos/music/assets/img_lv_demo_music_wave_top.c
+				lvgl/demos/music/assets/img_lv_demo_music_wave_top_large.c
+				lvgl/demos/keypad_encoder/lv_demo_keypad_encoder.c
+				lvgl/demos/benchmark/lv_demo_benchmark.c
+				lvgl/demos/benchmark/assets/img_benchmark_cogwheel_alpha16.c
+				lvgl/demos/benchmark/assets/img_benchmark_cogwheel_argb.c
+				lvgl/demos/benchmark/assets/img_benchmark_cogwheel_chroma_keyed.c
+				lvgl/demos/benchmark/assets/img_benchmark_cogwheel_indexed16.c
+				lvgl/demos/benchmark/assets/img_benchmark_cogwheel_rgb.c
+				lvgl/demos/benchmark/assets/lv_font_bechmark_montserrat_12_compr_az.c.c
+				lvgl/demos/benchmark/assets/lv_font_bechmark_montserrat_16_compr_az.c.c
+				lvgl/demos/benchmark/assets/lv_font_bechmark_montserrat_28_compr_az.c.c
 )
 
 set(include_dirs wifi_manager
 				 iot
 				 .
-				 # iot 推流服务依赖 App 的帧回调接口(Framework/Service/camera_stream_service.h)
-				 ../../App/Framework/Service
 				 lvgl
 				 lvgl/examples/porting
 				 lvgl/src
@@ -225,6 +285,14 @@ set(include_dirs wifi_manager
 				 lvgl/src/misc
 				 lvgl/src/widgets
 
+				 lvgl/demos
+				 lvgl/demos/stress
+				 lvgl/demos/widgets
+				 lvgl/demos/widgets/assets
+				 lvgl/demos/music
+				 lvgl/demos/music/assets
+				 lvgl/demos/keypad_encoder
+				 lvgl/demos/benchmark
 )
 
 set(requires driver

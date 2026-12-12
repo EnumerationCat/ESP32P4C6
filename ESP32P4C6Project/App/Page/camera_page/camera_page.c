@@ -165,8 +165,13 @@ static bool cam_display_start(camera_page_ui_t *ui)
         ui->dsc.data_size = camera_stream_frame_bytes();
     }
 
-    /* 同步推流到服务器设备页; 失败不影响本地预览 */
-    if (!iot_tcp_cam_push_start())
+    /* 同步推流到服务器设备页; 失败不影响本地预览。
+     * 推流服务不依赖 camera_stream_service, 由本页把它的帧回调注册进去 */
+    if (iot_tcp_cam_push_start())
+    {
+        camera_stream_set_frame_cb(iot_tcp_cam_push_on_frame);
+    }
+    else
     {
         ESP_LOGW("camera", "cam push start failed");
     }
@@ -188,7 +193,8 @@ static void cam_display_stop(camera_page_ui_t *ui)
         ui->timer = NULL;
     }
 
-    /* 先停推流(注销帧回调), 再停采集, 避免回调访问已释放的资源 */
+    /* 先注销帧回调(等进行中的回调返回), 再停推流与采集, 避免回调访问已释放的资源 */
+    camera_stream_set_frame_cb(NULL);
     iot_tcp_cam_push_stop();
     camera_service_stop();
 }
