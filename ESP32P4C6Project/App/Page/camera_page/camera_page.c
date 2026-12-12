@@ -1,12 +1,13 @@
 /**
  * @file camera_page.c
- * @brief 相机页: 显示 camera_stream_service 提供的摄像头帧, 左右边缘滑动返回
+ * @brief 相机页: 显示 camera_stream_model 提供的摄像头帧, 左右边缘滑动返回
  *
  * 与其它页面相同的 C 式继承: base 必须是第一个成员。
  *
  * 分层:
- *  - 采集任务/双缓冲/异常检测在 Framework/Service/camera_stream_service;
- *  - 本页只负责显示(LVGL 定时器取最新帧喂给 lv_img)和订阅 "cam_error" 事件。
+ *  - 采集任务/双缓冲在 Framework/Model/camera_stream_model;
+ *  - 异常由 Framework/Service/camera_event_service 桥接成 "cam_error" 事件;
+ *  - 本页只负责显示(LVGL 定时器取最新帧喂给 lv_img)和订阅事件。
  */
 
 #include "camera_page.h"
@@ -17,7 +18,7 @@
 #include "view_bind.h"
 #include "view_edge_back.h"
 #include "container_of.h"
-#include "camera_stream_service.h"
+#include "camera_stream_model.h"
 #include "iot_tcp_cam_push_service.h"
 #include "lvgl.h"
 
@@ -120,7 +121,7 @@ static void cam_frame_timer_cb(lv_timer_t *timer)
         return;
     }
 
-    frame = camera_stream_take_frame();
+    frame = camera_stream_model_take_frame();
     if (frame == NULL)
     {
         return;
@@ -153,23 +154,23 @@ static bool cam_display_start(camera_page_ui_t *ui)
     uint16_t w;
     uint16_t h;
 
-    if (!camera_service_start())
+    if (!camera_stream_model_start())
     {
         return false;
     }
 
-    if (camera_stream_frame_size(&w, &h))
+    if (camera_stream_model_frame_size(&w, &h))
     {
         ui->dsc.header.w  = w;
         ui->dsc.header.h  = h;
-        ui->dsc.data_size = camera_stream_frame_bytes();
+        ui->dsc.data_size = camera_stream_model_frame_bytes();
     }
 
     /* 同步推流到服务器设备页; 失败不影响本地预览。
-     * 推流服务不依赖 camera_stream_service, 由本页把它的帧回调注册进去 */
+     * 推流服务不依赖 camera_stream_model, 由本页把它的帧回调注册进去 */
     if (iot_tcp_cam_push_start())
     {
-        camera_stream_set_frame_cb(iot_tcp_cam_push_on_frame);
+        camera_stream_model_set_frame_cb(iot_tcp_cam_push_on_frame);
     }
     else
     {
@@ -194,9 +195,9 @@ static void cam_display_stop(camera_page_ui_t *ui)
     }
 
     /* 先注销帧回调(等进行中的回调返回), 再停推流与采集, 避免回调访问已释放的资源 */
-    camera_stream_set_frame_cb(NULL);
+    camera_stream_model_set_frame_cb(NULL);
     iot_tcp_cam_push_stop();
-    camera_service_stop();
+    camera_stream_model_stop();
 }
 
 /**********************

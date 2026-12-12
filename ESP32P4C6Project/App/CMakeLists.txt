@@ -28,12 +28,13 @@ set(src_dirs
 				 Framework/Service/app_event.c
 				 Framework/Service/recorder_event_service.c
 				 Framework/Service/wifi_event_service.c
-				 Framework/Service/camera_stream_service.c
+				 Framework/Service/camera_event_service.c
 				 Framework/Service/video_event_service.c
 				 Framework/shell_core.c
 				 Framework/command.c
-				 Framework/Model/shell_input_uart.c
+				 Framework/Model/shell_input_model.c
 				 Framework/Model/wifi_scan_model.c
+				 Framework/Model/camera_stream_model.c
 				 Framework/Model/file_list_model.c
 )
 

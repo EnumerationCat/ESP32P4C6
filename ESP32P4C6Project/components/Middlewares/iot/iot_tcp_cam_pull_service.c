@@ -4,7 +4,7 @@
  *
  * 任务流程: 等 WiFi -> 连接服务器订阅端口 -> AUTH -> 收 [4B len][JPEG] ->
  * 硬件 JPEG 解码为 RGB565 -> 等比缩放居中写入"非显示中"的整屏缓冲。
- * 显示端(LVGL 任务)通过 ready/disp 双缓冲取帧, 与 camera_stream_service 相同。
+ * 显示端(LVGL 任务)通过 ready/disp 双缓冲取帧, 与 camera_stream_model 相同。
  */
 
 #include "iot_tcp_cam_pull_service.h"

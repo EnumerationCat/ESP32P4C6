@@ -1,9 +1,9 @@
 /**
- * @file shell_input_uart.c
- * @brief 串口输入源: 通过BSP安装UART驱动并把收到的字节投递给shell_core
+ * @file shell_input_model.c
+ * @brief 串口输入源(model): 通过BSP安装UART驱动并把收到的字节投递给shell_core
  */
 
-#include "shell_input_uart.h"
+#include "shell_input_model.h"
 #include "shell_core.h"
 #include "uart_device.h"
 
@@ -31,7 +31,7 @@ static void shell_uart_rx_task(void *arg)
     }
 }
 
-void shell_input_uart_init(void)
+void shell_input_model_init(void)
 {
     ESP_ERROR_CHECK(uart_device_init(SHELL_UART_NUM, SHELL_UART_BAUD));
 

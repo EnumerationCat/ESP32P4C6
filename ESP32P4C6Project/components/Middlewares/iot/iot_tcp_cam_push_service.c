@@ -3,11 +3,11 @@
  * @brief 本地摄像头推流实现: 帧回调 -> 硬件 JPEG 编码 -> TCP 推送到网关
  *
  * 线程模型:
- *  - 帧回调: 运行在 camera_stream_service 的采集任务里, 持采集侧互斥锁;
+ *  - 帧回调: 运行在 camera_stream_model 的采集任务里, 持采集侧互斥锁;
  *    只做节流 + memcpy + give 信号量, 未连接或上一帧未编码完则直接丢弃。
  *  - 推送任务: 等 WiFi -> connect -> AUTH -> 循环编码并发送 [4B len][JPEG];
  *    出错则关闭连接, 3s 后重连。
- *  - 帧回调由 App 层注册到 camera_stream_service(调用 iot_tcp_cam_push_on_frame),
+ *  - 帧回调由 App 层注册到 camera_stream_model(调用 iot_tcp_cam_push_on_frame),
  *    本组件不直接依赖 App 的头文件; 停止时由 App 先注销回调, 再调用 stop(),
  *    编码器与缓冲在任务退出时释放。
  */
@@ -103,7 +103,7 @@ static void push_delay(uint32_t ms)
 }
 
 /**
- * @brief       帧回调: 由 App 层注册给 camera_stream_service, 采集任务上下文, 必须尽快返回
+ * @brief       帧回调: 由 App 层注册给 camera_stream_model, 采集任务上下文, 必须尽快返回
  * @note        签名与 camera_stream_frame_cb_t 一致; Middlewares 不直接依赖 App 的头文件
  */
 void iot_tcp_cam_push_on_frame(const void *rgb565, uint16_t w, uint16_t h)

@@ -18,6 +18,7 @@
 #include "recorder_event_service.h"
 #include "wifi_event_service.h"
 #include "video_event_service.h"
+#include "camera_event_service.h"
 
 /* 顺序沿用原 app_main: shell 最先(其它页面的串口/LCD 输出依赖它),
  * wifi 最后(wifi_page_init 里执行 esp_netif_init, 后续 SD/FAT 挂载依赖它) */
@@ -48,5 +49,6 @@ void pages_init_all(void)
      * wifi_event_service_init 内部执行 esp_netif_init, 必须在 SD/FAT 挂载前. */
     recorder_event_service_init();
     video_event_service_init();
+    camera_event_service_init();
     wifi_event_service_init();
 }

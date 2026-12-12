@@ -1,10 +1,10 @@
 /**
- * @file shell_input_uart.h
- * @brief 串口输入源: 安装UART0驱动并把收到的字节投递给shell_core
+ * @file shell_input_model.h
+ * @brief 串口输入源(model): 安装UART0驱动并把收到的字节投递给shell_core
  */
 
-#ifndef SHELL_INPUT_UART_H
-#define SHELL_INPUT_UART_H
+#ifndef SHELL_INPUT_MODEL_H
+#define SHELL_INPUT_MODEL_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -17,10 +17,10 @@ extern "C" {
  * @param       无
  * @retval      无
  */
-void shell_input_uart_init(void);
+void shell_input_model_init(void);
 
 #ifdef __cplusplus
 } /* extern "C" */
 #endif
 
-#endif /*SHELL_INPUT_UART_H*/
+#endif /* SHELL_INPUT_MODEL_H */
