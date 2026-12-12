@@ -209,6 +209,9 @@ static void rcam_page_destroy(view_t *self)
         ui->timer = NULL;
     }
 
+    /* 页面真正销毁(非常规暂停)才彻底释放解码器与缓冲; 常规进出只走 on_pause/on_resume */
+    iot_tcp_cam_pull_release();
+
     if (ui->screen == NULL) {
         return;
     }

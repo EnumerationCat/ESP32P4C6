@@ -419,15 +419,10 @@ static void iot_tcp_cam_pull_task(void *arg)
         }
     }
 
-    if (s_cam.jpgd != NULL) {
-        jpeg_del_decoder_engine(s_cam.jpgd);
-        s_cam.jpgd = NULL;
-    }
-    if (s_cam.dec_buf != NULL) {
-        heap_caps_free(s_cam.dec_buf);
-        s_cam.dec_buf = NULL;
-        s_cam.dec_size = 0;
-    }
+    /* 解码引擎与解码输出缓冲跨"暂停/恢复"保留复用, 不在此处释放。
+     * 远程摄像头页用 manager_gopage 进出, 命中 on_pause/on_resume, 并不销毁页面;
+     * 若每次暂停都删除硬件 JPEG 解码器, 反复的 acquire/release (连带 dma2d 池与
+     * 中断) 既慢, 也是 internal 堆每次缓慢泄漏的来源。这里只停网络、保解码器。 */
 
     s_cam.sock = -1;
     s_cam.state = IOT_TCP_CAM_PULL_OFF;
@@ -515,6 +510,40 @@ void iot_tcp_cam_pull_stop(void)
         vTaskDelay(pdMS_TO_TICKS(10));
     }
 
+    s_cam.state = IOT_TCP_CAM_PULL_OFF;
+}
+
+void iot_tcp_cam_pull_release(void)
+{
+    if (s_cam.task != NULL) {
+        iot_tcp_cam_pull_stop();
+    }
+
+    if (s_cam.jpgd != NULL) {
+        jpeg_del_decoder_engine(s_cam.jpgd);
+        s_cam.jpgd = NULL;
+    }
+    if (s_cam.dec_buf != NULL) {
+        heap_caps_free(s_cam.dec_buf);
+        s_cam.dec_buf = NULL;
+        s_cam.dec_size = 0;
+    }
+    s_cam.frame_w = 0;
+    s_cam.frame_h = 0;
+
+    for (int i = 0; i < 2; i++) {
+        if (s_cam.buf[i] != NULL) {
+            heap_caps_free(s_cam.buf[i]);
+            s_cam.buf[i] = NULL;
+        }
+    }
+    if (s_cam.rx != NULL) {
+        heap_caps_free(s_cam.rx);
+        s_cam.rx = NULL;
+    }
+
+    s_cam.ready = -1;
+    s_cam.disp  = 0;
     s_cam.state = IOT_TCP_CAM_PULL_OFF;
 }
 

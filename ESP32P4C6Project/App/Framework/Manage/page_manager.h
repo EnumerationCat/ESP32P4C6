@@ -103,6 +103,15 @@ void page_back(void);
 bool manager_gopage(uint16_t id);
 
 /**
+ * @brief       请求切换到指定页面(任意任务可调用, 线程安全)
+ * @note        非LVGL任务(shell等)不能直接调用 manager_gopage, 这里只登记目标页,
+ *              真正跳转由 page_manager_tick 在LVGL任务里执行。
+ * @param       id: 页面ID
+ * @retval      无(跳转结果不回报, ID非法时静默忽略)
+ */
+void manager_gopage_async(uint16_t id);
+
+/**
  * @brief       向当前页面派发控件点击(输入统一入口)
  * @note        控件回调只产出 点击ID+附加参数, 由本函数转发给 ready栈顶页面 的
  *              on_click; 页面未实现 on_click 时忽略。只能在LVGL任务中调用

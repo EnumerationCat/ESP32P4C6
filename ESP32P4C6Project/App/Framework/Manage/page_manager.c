@@ -15,6 +15,10 @@
 /* 全局唯一的页面管理器实例(静态零初始化) */
 page_manager_t g_page_manager;
 
+/* 跨任务跳页请求: shell等非LVGL任务登记, page_manager_tick 在LVGL任务里执行。
+ * -1表示无请求; 否则为目标页ID(页面ID为正, 32位读写原子)。 */
+static volatile int s_pending_gopage = -1;
+
 /* 节点 -> 页面 */
 static inline view_t *view_of(list_head_t *node)
 {
@@ -255,6 +259,14 @@ bool manager_gopage(uint16_t id)
     return true;
 }
 
+void manager_gopage_async(uint16_t id)
+{
+    if (id != 0)
+    {
+        s_pending_gopage = (int)id;
+    }
+}
+
 view_t *page_current(void)
 {
     page_manager_t *pm = &g_page_manager;
@@ -328,6 +340,14 @@ void page_manager_tick(void)
     view_t *top;
 
     manager_ensure_init(pm);
+
+    /* 处理其它任务(如shell命令)登记的跳页请求: 在本任务里真正切换 */
+    int pend = s_pending_gopage;
+    if (pend >= 0)
+    {
+        s_pending_gopage = -1;
+        manager_gopage((uint16_t)pend);
+    }
 
     /* 先排空其它任务投递的应用事件(在本任务里转成当前页面 on_event) */
     app_event_consume();

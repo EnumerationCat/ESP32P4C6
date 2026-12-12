@@ -5,6 +5,7 @@
 
 #include "command.h"
 #include "shell_core_model.h"
+#include "page_manager.h"
 #include "lcd.h"
 
 
@@ -15,6 +16,7 @@
 
 #include <stddef.h>
 #include <stdbool.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 #include <dirent.h>
@@ -190,13 +192,35 @@ static int cmd_help(int argc, char **argv)
     return 0;
 }
 
-static int cmd_hello(int argc, char **argv)
+/* page <id>: 请求跳转到指定页面(实际跳转由LVGL任务在tick里执行) */
+static int cmd_page(int argc, char **argv)
 {
-    shell_core_printf("hello from ESP32-P4 shell_page! argc=%d\r\n", argc);
-    for (int i = 0; i < argc; i++)
+    char *end = NULL;
+    long id;
+
+    if (argc < 2)
     {
-        shell_core_printf("  argv[%d] = %s\r\n", i, argv[i]);
+        shell_core_printf("usage: page <id>\r\n");
+        shell_core_printf("  id: home=1 shell=2 video=3 usb=4 rec=5 play=6\r\n");
+        shell_core_printf("      wifi=7 cam=8 one=9 set=10 neg=11 rcam=12\r\n");
+        return 0;
     }
+
+    id = strtol(argv[1], &end, 0);
+    if (end == argv[1] || *end != '\0' || id <= 0 || id > 0xFFFF)
+    {
+        shell_core_printf("page: invalid id: %s\r\n", argv[1]);
+        return -1;
+    }
+
+    if (page_find((uint16_t)id) == NULL)
+    {
+        shell_core_printf("page: no such page id: %ld\r\n", id);
+        return -1;
+    }
+
+    manager_gopage_async((uint16_t)id);
+    shell_core_printf("switching to page %ld...\r\n", id);
     return 0;
 }
 
@@ -347,12 +371,13 @@ static struct command help_cmd =
     .function = cmd_help,
 };
 
-static struct command hello_cmd =
+static struct command page_cmd =
 {
-    .name = "hello",
-    .short_help = "print hello and arguments",
-    .long_help = "print hello and echo all arguments",
-    .function = cmd_hello,
+    .name = "page",
+    .short_help = "switch to a page by id",
+    .long_help = "page <id>: jump to page by id (home=1 shell=2 video=3 usb=4 rec=5 "
+                 "play=6 wifi=7 cam=8 one=9 set=10 neg=11 rcam=12)",
+    .function = cmd_page,
 };
 
 static struct command free_cmd =
@@ -402,7 +427,7 @@ static struct command reboot_cmd =
 static struct command *g_commands[] =
 {
     &help_cmd,
-    &hello_cmd,
+    &page_cmd,
     &free_cmd,
     &ls_cmd,
     &cd_cmd,

@@ -37,9 +37,15 @@ typedef enum
 bool iot_tcp_cam_pull_start(void);
 
 /**
- * @brief       停止接收任务并关闭连接(显示缓冲保留复用)
+ * @brief       停止接收任务并关闭连接(解码器与显示缓冲保留复用)
  */
 void iot_tcp_cam_pull_stop(void);
+
+/**
+ * @brief       完全释放解码器与所有缓冲(仅在页面真正销毁时调用;
+ *              普通暂停/恢复不要调用, 否则又回到每次重建解码器的开销与泄漏)
+ */
+void iot_tcp_cam_pull_release(void);
 
 /**
  * @brief       取最新整屏帧(显示端调用)
