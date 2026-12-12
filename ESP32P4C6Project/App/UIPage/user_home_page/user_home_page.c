@@ -166,7 +166,7 @@ static void home_init(view_t *self)
     /* ==================== 远程摄像头页按钮 ==================== */
     lv_obj_t *rcam_btn = lv_btn_create(object);
     lv_obj_set_size(rcam_btn, 60, 60);
-    lv_obj_set_pos(rcam_btn, 130, 360);
+    lv_obj_set_pos(rcam_btn, 130, 130);
 
     lv_obj_t *rcam_label = lv_label_create(rcam_btn);
     lv_label_set_text(rcam_label, "RCAM");
@@ -174,10 +174,10 @@ static void home_init(view_t *self)
 
     view_bind_click(rcam_btn, "rcam", 0);
 
-    /* ==================== 设置页按钮(测试Card组件) ==================== */
+    /* ==================== 设置页按钮 ==================== */
     lv_obj_t *setting_btn = lv_btn_create(object);
-    lv_obj_set_size(setting_btn, 90, 44);
-    lv_obj_align(setting_btn, LV_ALIGN_BOTTOM_MID, 0, -12);
+    lv_obj_set_size(setting_btn, 60, 60);
+    lv_obj_set_pos(setting_btn, 35, 130);
 
     lv_obj_t *setting_label = lv_label_create(setting_btn);
     lv_label_set_text(setting_label, "SET");

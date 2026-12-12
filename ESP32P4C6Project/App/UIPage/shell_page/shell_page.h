@@ -7,7 +7,7 @@
  *  - 进入/切回页面统一走 manager_gopage(SHELL_PAGE_ID), 由页面管理器驱动生命周期;
  *  - puts/printf/clear/input_push 供命令实现和输入源使用的model快捷接口。
  *
- * 依赖: Framework/shell_core(数据层)、Framework/Model/shell_input_model(输入源)、
+ * 依赖: Framework/Model/shell_core_model(数据层 + UART 输入源)、
  *       Framework/Manage/page_manager(页面注册与切换)。
  */
 

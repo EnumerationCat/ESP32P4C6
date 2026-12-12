@@ -1,5 +1,5 @@
 /**
- * @file shell_core.h
+ * @file shell_core_model.h
  * @brief 命令行数据层(model): 输入队列、行编辑、历史、终端文本缓冲、命令执行
  *
  * 分层约定:
@@ -8,8 +8,8 @@
  *  - 显示层(view)通过 shell_core_snapshot() 拉取待刷新文本。
  */
 
-#ifndef SHELL_CORE_H
-#define SHELL_CORE_H
+#ifndef SHELL_CORE_MODEL_H
+#define SHELL_CORE_MODEL_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -51,6 +51,14 @@ void shell_core_init(void);
  * @retval      无
  */
 void shell_core_start(void);
+
+/**
+ * @brief       安装UART输入源(UART驱动 + 收字节任务)
+ * @note        需在 shell_core_init() 之后、shell_core_start() 之前调用
+ * @param       无
+ * @retval      无
+ */
+void shell_core_input_init(void);
 
 /**
  * @brief       向shell投递一个输入字节(所有输入源的统一入口)
@@ -154,4 +162,4 @@ void shell_core_prompt(char *buf, size_t cap);
 } /* extern "C" */
 #endif
 
-#endif /*SHELL_CORE_H*/
+#endif /*SHELL_CORE_MODEL_H*/

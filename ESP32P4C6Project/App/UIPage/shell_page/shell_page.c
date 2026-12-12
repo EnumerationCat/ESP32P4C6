@@ -15,8 +15,7 @@
  */
 
 #include "shell_page.h"
-#include "shell_core.h"
-#include "shell_input_model.h"
+#include "shell_core_model.h"
 #include "view.h"
 #include "view_bind.h"
 #include "view_edge_back.h"
@@ -352,7 +351,7 @@ static void shell_on_click(view_t *self, const char *click_id, intptr_t user_dat
 void shell_page_init(void)
 {
     shell_core_init();
-    shell_input_model_init();
+    shell_core_input_init();
     shell_core_start();
 
     page_manager_init();

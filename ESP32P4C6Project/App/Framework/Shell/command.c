@@ -4,7 +4,7 @@
  */
 
 #include "command.h"
-#include "shell_core.h"
+#include "shell_core_model.h"
 #include "lcd.h"
 
 
